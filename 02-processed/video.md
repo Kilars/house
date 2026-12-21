@@ -1,0 +1,20 @@
+# What the videos show
+
+Observations only. No dimensions are taken from video.
+"Entrance side", "garden side", "left" and "right" are as in `layout.md` (plan drawn with the entrance at the top).
+
+## Exterior (68 s)
+- Gable roof, red-brown tiles, ridge parallel to the entrance side. White vertical cladding, low concrete plinth with small basement windows.
+- Chimney near the ridge, close to the middle of the house.
+- **Right gable:** two three-pane windows upstairs, none on the ground floor. Two basement windows. Power line bracket.
+- **Garden side:** dormer in the middle with a tall three-pane window. Below it the terrace door. Three-pane windows on the ground floor to the left (spisestue) and right (TV-stue). Raised timber terrace with privacy screen, railing and stairs down to the lawn.
+- **Left gable:** two three-pane windows upstairs, one on the ground floor (kjøkken) on the entrance side of the gable. Heat pump outdoor unit near the garden corner. Basement window.
+- **Entrance side:** no windows between the left corner and the porch, only a vent. Porch with its own gable roof, open entrance, two narrow windows, steps up. The wall to the right of the porch is not visible.
+
+## Interior (182 s)
+- **Gang:** laminate floor. Stairs start by the bathroom door, run towards the garden side and turn right in the corner. The door to the TV-stue is beside them.
+- **Bad:** bathtub, vanity, WC, washing machine. A curtained, daylit window that is not visible in the exterior video.
+- **TV-stue:** door to the terrace, three-pane window, wood stove by the chimney.
+- **Spisestue:** old stove, three-pane window.
+- **Kjøkken:** units with cooker and hood, tall cabinets, three-pane window.
+- **Upstairs:** sloped ceilings in every room. Raised thresholds at most doors. The toilet room also has a shower tray.

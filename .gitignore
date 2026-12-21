@@ -1,0 +1,7 @@
+# Raw house documents and video: local only, never pushed
+/01-raw/
+
+node_modules/
+dist/
+.DS_Store
+/shots/

@@ -1,0 +1,39 @@
+import { useSyncExternalStore } from 'react'
+import type { StoreyId } from './house/types'
+
+/** The whole view state lives in the URL, so any view can be shared as a link. */
+export interface Route {
+  view: '3d' | 'plan'
+  /** 'all' shows the complete house, only in 3D. */
+  storey: StoreyId | 'all'
+  room?: string
+  interior: boolean
+}
+
+export function parse(hash: string): Route {
+  const [path, query] = hash.replace(/^#\/?/, '').split('?')
+  const [view, storey, room] = path.split('/')
+  const isPlan = view === 'plan'
+  return {
+    view: isPlan ? 'plan' : '3d',
+    storey: storey === '1' || storey === '2' ? storey : isPlan ? '1' : 'all',
+    room: isPlan && room ? room : undefined,
+    interior: new URLSearchParams(query).has('interior'),
+  }
+}
+
+export function href(r: Route): string {
+  const storey = r.view === 'plan' && r.storey === 'all' ? '1' : r.storey
+  const room = r.view === 'plan' && r.room ? `/${r.room}` : ''
+  return `#/${r.view}/${storey}${room}${r.interior ? '?interior' : ''}`
+}
+
+const subscribe = (cb: () => void) => {
+  window.addEventListener('hashchange', cb)
+  return () => window.removeEventListener('hashchange', cb)
+}
+
+export function useRoute(): [Route, (change: Partial<Route>) => void] {
+  const route = parse(useSyncExternalStore(subscribe, () => window.location.hash))
+  return [route, (change) => { window.location.hash = href({ ...route, ...change }) }]
+}

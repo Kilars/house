@@ -1,0 +1,278 @@
+import type { ReactNode } from 'react'
+import { cm, m2 } from '../format'
+import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
+import { treads } from '../geometry/stairs'
+import { wallPoint, wallQuad } from '../geometry/walls'
+import type { House, Item, Opening, Pt, StoreyId, Wall } from '../house/types'
+
+const d = (pts: Pt[]) => `M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`
+
+function DoorSymbol({ w, o }: { w: Wall; o: Opening }) {
+  const swing = o.swing ?? 1
+  const face = (swing * w.thickness) / 2
+  const hingeAt = o.hinge === 'end' ? o.at + o.width : o.at
+  const latchAt = o.hinge === 'end' ? o.at : o.at + o.width
+  const hinge = wallPoint(w, hingeAt, face)
+  const open = wallPoint(w, hingeAt, face + swing * o.width)
+  const latch = wallPoint(w, latchAt, face)
+  const cross = (open[0] - hinge[0]) * (latch[1] - hinge[1]) - (open[1] - hinge[1]) * (latch[0] - hinge[0])
+  return (
+    <g className="door">
+      <path d={d(wallQuad(w, o.at, o.at + o.width))} className="opening" />
+      <path d={`M${hinge}L${open}`} className="leaf" />
+      <path d={`M${open}A${o.width} ${o.width} 0 0 ${cross > 0 ? 1 : 0} ${latch}`} className="swing" />
+    </g>
+  )
+}
+
+function WindowSymbol({ w, o }: { w: Wall; o: Opening }) {
+  const end = o.at + o.width
+  const panes = o.width > 1200 ? 3 : 1
+  return (
+    <g className="window">
+      <path d={d(wallQuad(w, o.at, end))} className="opening" />
+      <path d={d(wallQuad(w, o.at, end))} className="frame" />
+      <path d={`M${wallPoint(w, o.at)}L${wallPoint(w, end)}`} className="frame" />
+      {Array.from({ length: panes - 1 }, (_, i) => o.at + (o.width * (i + 1)) / panes).map((s) => (
+        <path key={s} d={`M${wallPoint(w, s, -w.thickness / 2)}L${wallPoint(w, s, w.thickness / 2)}`} className="frame" />
+      ))}
+    </g>
+  )
+}
+
+function Dimension({ a, b, label, size, estimated }: { a: Pt; b: Pt; label: string; size: number; estimated?: boolean }) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
+  const tick = size * 0.45
+  let angle = (Math.atan2(uy, ux) * 180) / Math.PI
+  if (angle > 89) angle -= 180
+  if (angle < -91) angle += 180
+  const mark = (p: Pt) => `M${p[0] - (ux + uy) * tick * 0.6} ${p[1] - (uy - ux) * tick * 0.6}L${p[0] + (ux + uy) * tick * 0.6} ${p[1] + (uy - ux) * tick * 0.6}`
+  const text = estimated ? `ca. ${label}` : label
+  const fits = len > text.length * size * 0.6
+  return (
+    <g className={estimated ? 'dim estimated' : 'dim'}>
+      <path d={`M${a}L${b}${mark(a)}${mark(b)}`} />
+      {fits && (
+        <text transform={`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${angle})`} fontSize={size} dy={-size * 0.35}>
+          {text}
+        </text>
+      )}
+    </g>
+  )
+}
+
+function ItemSymbol({ i, label }: { i: Item; label: boolean }) {
+  const [w, h] = [i.max[0] - i.min[0], i.max[1] - i.min[1]]
+  const [cx, cy] = [i.min[0] + w / 2, i.min[1] + h / 2]
+  const vertical = h > w * 1.3
+  const size = Math.min(150, (Math.max(w, h) / i.name.length) * 1.5, Math.min(w, h) * 0.5)
+  return (
+    <g className="item">
+      <title>{i.name}</title>
+      {i.kind === 'round'
+        ? <ellipse cx={cx} cy={cy} rx={w / 2} ry={h / 2} />
+        : <rect x={i.min[0]} y={i.min[1]} width={w} height={h} rx={i.kind === 'box' || i.kind === 'table' ? 15 : 70} />}
+      {label && i.kind !== 'chair' && size > 60 && (
+        <text transform={`translate(${cx} ${cy}) rotate(${vertical ? -90 : 0})`} fontSize={size} dy={size * 0.35}>{i.name}</text>
+      )}
+    </g>
+  )
+}
+
+function Stairs({ h, storey }: { h: House; storey: StoreyId }) {
+  const steps = treads(h.stairs)
+  if (storey === '2') {
+    return (
+      <g className="stairs">
+        <path d={d(h.stairs.hatch)} className="void" />
+        {steps.slice(4).map((t) => <path key={t.top} d={d(t.outline)} />)}
+      </g>
+    )
+  }
+  return (
+    <g className="stairs">
+      {steps.map((t, i) => {
+        const [x, y] = t.outline.reduce(([a, b], p) => [a + p[0] / t.outline.length, b + p[1] / t.outline.length], [0, 0])
+        return (
+          <g key={t.top}>
+            <path d={d(t.outline)} />
+            <text x={x} y={y + 40} fontSize={110}>{i + 1}</text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+/** Where the sloped ceiling starts, and where it passes 1.90 m. */
+function CeilingLines({ s }: { s: RoomShape }) {
+  const { min, max } = s.bounds
+  return (
+    <>
+      {s.room.slopes.map((slope) => {
+        const [x0, x1] = slope.x ?? [min[0], max[0]]
+        const y = (run: number) => (slope.side === 'east' ? min[1] + run : max[1] - run)
+        const low = headroomRun(s.room, slope)
+        return (
+          <g key={slope.side} className="ceiling">
+            <rect x={x0} width={x1 - x0} y={Math.min(y(0), y(low))} height={low} />
+            <path d={`M${x0} ${y(slope.run)}H${x1}`} />
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** Doors and windows in the walls around one room, with the side the room is on. */
+function roomOpenings(h: House, s: RoomShape) {
+  return h.walls.filter((w) => w.storey === s.room.storey).flatMap((w) =>
+    w.openings.flatMap((o) =>
+      ([1, -1] as const)
+        .filter((side) => contains(s.outline, wallPoint(w, o.at + o.width / 2, side * (w.thickness / 2 + 60))))
+        .map((side) => ({ w, o, side }))))
+}
+
+function RoomDimensions({ h, s }: { h: House; s: RoomShape }) {
+  const { min, max } = s.bounds
+  const gap = 480
+  const size = 125
+  const seen = new Set<string>()
+  return (
+    <g>
+      <Dimension a={[min[0], min[1] - gap]} b={[max[0], min[1] - gap]} label={cm(s.bounds.width)} size={size * 1.2} />
+      <Dimension a={[min[0] - gap, max[1]]} b={[min[0] - gap, min[1]]} label={cm(s.bounds.depth)} size={size * 1.2} />
+      {/* Edges that are not already covered by the two overall dimensions. */}
+      {s.outline.map((a, i) => {
+        const b = s.outline[(i + 1) % s.outline.length]
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+        if (len < 250 || Math.abs(len - s.bounds.width) < 30 || Math.abs(len - s.bounds.depth) < 30) return null
+        const key = `${Math.round(len)}`
+        if (seen.has(key)) return null
+        seen.add(key)
+        const n: Pt = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
+        const mid: Pt = [(a[0] + b[0]) / 2 + n[0] * 20, (a[1] + b[1]) / 2 + n[1] * 20]
+        const inward = contains(s.outline, mid) ? 1 : -1
+        const off = (p: Pt): Pt => [p[0] + n[0] * 130 * inward, p[1] + n[1] * 130 * inward]
+        return <Dimension key={key} a={off(a)} b={off(b)} label={cm(len)} size={size * 0.85} />
+      })}
+      {roomOpenings(h, s).map(({ w, o, side }) => {
+        const across = side * (w.thickness / 2 + 330)
+        return (
+          <Dimension
+            key={o.id} a={wallPoint(w, o.at, across)} b={wallPoint(w, o.at + o.width, across)}
+            label={cm(o.width)} size={size * 0.85} estimated={o.widthSource === 'estimated'}
+          />
+        )
+      })}
+    </g>
+  )
+}
+
+function RoomLabel({ s, big }: { s: RoomShape; big: boolean }) {
+  const { bounds: { min, max }, room } = s
+  const small = s.bounds.width < 2500
+  const size = big ? 170 : small ? 150 : 210
+  // Rooms with stairs, a cut corner or a tub: the label sits over the free floor.
+  const at: Record<string, Pt> = { 'gang-1': [4950, 1650], toalett: [5700, 560], 'gang-2': [4850, 2150], loftstue: [6400, 4600] }
+  const [x, y] = at[room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
+  return (
+    <g className="label" transform={`translate(${x} ${y})`}>
+      <text fontSize={size} className="name">{room.name}</text>
+      <text fontSize={size * 0.72} y={size * 1.05}>{m2(s.area)}</text>
+      {!big && <text fontSize={size * 0.72} y={size * 1.95}>{cm(s.bounds.width)} × {cm(s.bounds.depth)}</text>}
+    </g>
+  )
+}
+
+/** Porch and terrace, cut off at the edge of the drawing. Estimated, so dashed. */
+function OutsidePlan({ h }: { h: House }) {
+  const { porch, terrace } = h.exterior
+  const [t, front] = [h.outerWall, h.inner.y + h.outerWall]
+  return (
+    <g className="outside">
+      <path d={`M${porch.x[0]} ${-t}V-900M${porch.x[1]} ${-t}V-900`} />
+      <path d={`M${terrace.x[0]} ${front}V${front + 850}M${terrace.x[1]} ${front}V${front + 850}`} />
+      <text x={porch.x[1] - 420} y={-450} fontSize={150}>Bislag</text>
+      <text x={terrace.x[0] + 700} y={front + 500} fontSize={150}>Terrasse</text>
+    </g>
+  )
+}
+
+function ScaleBar({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="scalebar" transform={`translate(${x} ${y})`}>
+      {[0, 1, 2].map((i) => <rect key={i} x={i * 1000} width={1000} height={70} className={i % 2 ? 'odd' : ''} />)}
+      {[0, 1, 2, 3].map((i) => <text key={i} x={i * 1000} y={230} fontSize={150}>{i}{i === 3 ? ' m' : ''}</text>)}
+    </g>
+  )
+}
+
+function North({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="north" transform={`translate(${x} ${y})`}>
+      <circle r={260} />
+      <path d="M-190 0L90 -100L30 0L90 100Z" />
+      <text x={-400} y={65} fontSize={190}>N</text>
+    </g>
+  )
+}
+
+export function Plan(props: {
+  house: House
+  storey: StoreyId
+  shapes: RoomShape[]
+  room?: RoomShape
+  interior: boolean
+  hovered?: string
+  onHover: (id?: string) => void
+  onPick: (id?: string) => void
+}) {
+  const { house: h, storey, shapes, room, interior } = props
+  const walls = h.walls.filter((w) => w.storey === storey)
+  const pad = 900
+  const box = room
+    ? [room.bounds.min[0] - pad, room.bounds.min[1] - pad, room.bounds.width + 2 * pad, room.bounds.depth + 2 * pad]
+    : [-1500, -1700, h.inner.x + 3000, h.inner.y + 3400]
+  const inside = (i: Item) => !room || contains(room.outline, [(i.min[0] + i.max[0]) / 2, (i.min[1] + i.max[1]) / 2])
+  const layer = (visible: boolean, node: ReactNode) => (visible ? node : null)
+  return (
+    <svg
+      className={room ? 'plan focused' : 'plan'} viewBox={box.join(' ')} role="img"
+      aria-label={room ? `Plantegning av ${room.room.name}` : `Plantegning av ${storey}. etasje`}
+    >
+      {shapes.map((s) => (
+        <path
+          key={s.room.id} d={[s.outline, ...s.holes].map(d).join('')} fillRule="evenodd"
+          className={['room', room && room !== s ? 'dimmed' : '', props.hovered === s.room.id ? 'hovered' : ''].join(' ')}
+          onPointerEnter={() => props.onHover(s.room.id)} onPointerLeave={() => props.onHover()}
+          onClick={() => props.onPick(s.room.id)}
+        />
+      ))}
+      <g pointerEvents="none">
+        {shapes.filter((s) => !room || s === room).map((s) => <CeilingLines key={s.room.id} s={s} />)}
+        <Stairs h={h} storey={storey} />
+        {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="veil" />)}
+        {!room && storey === '1' && <OutsidePlan h={h} />}
+        {layer(interior, h.items.filter((i) => i.storey === storey && inside(i)).map((i) => <ItemSymbol key={i.id} i={i} label={!!room} />))}
+        <path className="walls" d={solidArea(h, storey).flat().map((r) => d(r as Pt[])).join('')} fillRule="evenodd" />
+        {walls.flatMap((w) => w.openings.map((o) =>
+          o.type === 'door' ? <DoorSymbol key={o.id} w={w} o={o} /> : <WindowSymbol key={o.id} w={w} o={o} />))}
+        {layer(!room || !interior, (room ? [room] : shapes).map((s) => <RoomLabel key={s.room.id} s={s} big={!!room} />))}
+        {room
+          ? <RoomDimensions h={h} s={room} />
+          : (
+            <>
+              <Dimension a={[0, -1250]} b={[h.inner.x, -1250]} label={cm(h.inner.x)} size={190} />
+              <Dimension a={[-750, h.inner.y]} b={[-750, 0]} label={cm(h.inner.y)} size={190} />
+              <ScaleBar x={0} y={h.inner.y + 1150} />
+              <North x={h.inner.x - 300} y={h.inner.y + 1250} />
+            </>
+          )}
+      </g>
+    </svg>
+  )
+}
+
+export { roomOpenings }
