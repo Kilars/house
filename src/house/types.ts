@@ -126,13 +126,30 @@ export interface House {
   stairs: Stairs
   /** Trees and shrubs around the house, standing on the ground. */
   garden: Plant[]
+  site: Site
 }
+
+/** The ground around the house. Heights are added to `exterior.ground`, in mm. */
+export interface Site {
+  /** How much the ground rises away from each outer wall, and over what distance. */
+  rise: Record<'north' | 'south' | 'east' | 'west', [number, number]>
+  /** Fall across the whole lawn towards the west, in mm per m. */
+  tilt: number
+  /** The ground is level this close to the house, porch and terrace. */
+  flat: number
+  surfaces: Surface[]
+}
+
+export type Surface =
+  | { id: string; kind: 'gravel'; outline: Pt[] }
+  /** Covered pond with a ring of stones. */
+  | { id: string; kind: 'pond'; at: Pt; radius: number; ring: number }
 
 /** Positions in plan mm (outside the walls is negative or beyond `inner`). Bare winter shapes. */
 export type Plant =
   | { id: string; kind: 'tree'; at: Pt; trunk: number; height: number; crown: number; fork: number }
   | { id: string; kind: 'bush'; at: Pt; radius: number; height: number }
-  | { id: string; kind: 'hedge'; from: Pt; to: Pt; width: number; height: number }
+  | { id: string; kind: 'hedge'; path: Pt[]; width: number; height: number }
 
 export interface Stairs {
   risers: number[]

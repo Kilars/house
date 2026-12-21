@@ -5,6 +5,7 @@ import { house } from './house'
 import type { StoreyId } from './house/types'
 import { useRoute } from './route'
 import { Plan, roomOpenings } from './views/Plan'
+import { PlanNice } from './views/PlanNice'
 
 const House3D = lazy(() => import('./views/House3D'))
 
@@ -51,6 +52,9 @@ function RoomFacts({ s }: { s: RoomShape }) {
   )
 }
 
+const PlanView = ({ technical, ...props }: { technical: boolean } & Parameters<typeof Plan>[0]) =>
+  technical ? <Plan {...props} /> : <PlanNice {...props} />
+
 export function App() {
   const [route, go] = useRoute()
   const [hovered, setHovered] = useState<string>()
@@ -81,6 +85,12 @@ export function App() {
               onChange={(storey) => go({ storey, room: undefined })}
             />
           )}
+        {route.view === 'plan' && (
+          <Choice
+            label="Tegning" value={route.technical ? 'teknisk' : 'enkel'} options={[['enkel', 'Enkel'], ['teknisk', 'Teknisk']]}
+            onChange={(v) => go({ technical: v === 'teknisk' })}
+          />
+        )}
         <label className="switch">
           <input type="checkbox" checked={route.interior} onChange={(e) => go({ interior: e.target.checked })} />
           <span aria-hidden="true" />
@@ -100,8 +110,8 @@ export function App() {
             </Suspense>
           )
           : (
-            <Plan
-              house={house} storey={planStorey} shapes={shapes[planStorey]} room={room} interior={route.interior}
+            <PlanView
+              technical={route.technical} house={house} storey={planStorey} shapes={shapes[planStorey]} room={room} interior={route.interior}
               hovered={hovered} onHover={setHovered} onPick={(id) => go({ room: id === route.room ? undefined : id })}
             />
           )}

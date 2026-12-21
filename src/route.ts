@@ -8,6 +8,8 @@ export interface Route {
   storey: StoreyId | 'all'
   room?: string
   interior: boolean
+  /** Plan drawn as a technical drawing instead of the friendly default. */
+  technical: boolean
 }
 
 export function parse(hash: string): Route {
@@ -19,13 +21,15 @@ export function parse(hash: string): Route {
     storey: storey === '1' || storey === '2' ? storey : isPlan ? '1' : 'all',
     room: isPlan && room ? room : undefined,
     interior: new URLSearchParams(query).has('interior'),
+    technical: new URLSearchParams(query).has('teknisk'),
   }
 }
 
 export function href(r: Route): string {
   const storey = r.view === 'plan' && r.storey === 'all' ? '1' : r.storey
   const room = r.view === 'plan' && r.room ? `/${r.room}` : ''
-  return `#/${r.view}/${storey}${room}${r.interior ? '?interior' : ''}`
+  const query = [r.interior && 'interior', r.view === 'plan' && r.technical && 'teknisk'].filter(Boolean).join('&')
+  return `#/${r.view}/${storey}${room}${query ? `?${query}` : ''}`
 }
 
 const subscribe = (cb: () => void) => {

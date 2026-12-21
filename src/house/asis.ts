@@ -203,13 +203,26 @@ export const asIs: House = {
     inner: [[5870, 960], [5870, 2260], [5280, 2260]],
     hatch: [[5280, 1790], [6665, 1790], [6665, 3070], [5280, 3070]],
   },
+  // From the owner and the exterior video; all estimates.
+  site: {
+    // Clear rise away from the entrance, a little to the south; north and west about level.
+    rise: { east: [1200, 9000], south: [300, 5000], north: [0, 1], west: [0, 1] },
+    tilt: 12,
+    flat: 700,
+    surfaces: [
+      // Wheel tracks and gravel in front of the entrance, from the north-east corner to the porch.
+      { id: 'grus', kind: 'gravel', outline: [[-9000, -700], [3400, -700], [3400, -2600], [7400, -2600], [7400, -4300], [-9000, -5600]] },
+      // Round covered pond ringed with stones, a few metres out from the kitchen gable.
+      { id: 'dam', kind: 'pond', at: [-4200, 2300], radius: 1300, ring: 350 },
+    ],
+  },
   // Estimated from the exterior video (frames 1-8, 69-116); sizes and distances are guesses.
   garden: [
     // Large deciduous tree on the entrance side, south of the porch. Trunk forks low.
     { id: 'tre', kind: 'tree', at: [9000, -5000], trunk: 600, height: 13000, crown: 5000, fork: 2500 },
-    // Tall clipped hedge with a flat top, running north from the north gable.
-    { id: 'hekk', kind: 'hedge', from: [-1700, 3300], to: [-5700, 3300], width: 1100, height: 3600 },
-    // Big round shrub in front of the north gable, towards the heat pump.
-    { id: 'busk', kind: 'bush', at: [-1900, 5000], radius: 1500, height: 3000 },
+    // Clipped hedge in an L about 10 m out: along the south side, then along the garden (west) side.
+    { id: 'hekk', kind: 'hedge', path: [[19800, 500], [19800, 17400], [500, 17400]], width: 1000, height: 3000 },
+    // Big shrub in front of the north gable, towards the heat pump; its stubby back reaches about 4 m.
+    { id: 'busk', kind: 'bush', at: [-1900, 5000], radius: 1600, height: 4000 },
   ],
 }

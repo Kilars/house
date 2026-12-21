@@ -9,6 +9,8 @@ import {
 } from '../geometry/solids3d'
 import { treads } from '../geometry/stairs'
 import type { House, Item, Opening, Plant, Pt, StoreyId, Wall } from '../house/types'
+import { plantShape, random } from './plants'
+import { groundAt } from '../geometry/terrain'
 import { boards, decking, tiles } from './textures'
 
 const FLOOR: Record<string, string> = {
@@ -372,130 +374,133 @@ function Outside({ h }: { h: House }) {
 
 const BARK = '#5b4a3f'
 const TWIGS = '#6e5548'
+const SHRUB = '#6a4a40'
 
-/** A cylinder between two points (mm), for trunks and limbs. */
-function Limb({ a, b, r0, r1 }: { a: Vec; b: Vec; r0: number; r1: number }) {
-  const [p, q] = [new THREE.Vector3(...a).multiplyScalar(M), new THREE.Vector3(...b).multiplyScalar(M)]
-  const dir = q.clone().sub(p)
-  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize())
+/** Trees and shrubs, bare as in the winter video. Built once; the tree crown can be hidden so it does not cover the rooms. */
+function PlantModel({ p, h, crown }: { p: Plant; h: House; crown: boolean }) {
+  const s = useMemo(() => plantShape(p, (x, y) => groundAt(h, x, y)), [p, h])
+  const color = p.kind === 'tree' ? BARK : p.kind === 'bush' ? SHRUB : TWIGS
   return (
-    <mesh position={p.clone().add(q).multiplyScalar(0.5)} quaternion={quat} castShadow>
-      <cylinderGeometry args={[r1 * M, r0 * M, dir.length(), 10]} />
-      <meshStandardMaterial color={BARK} roughness={1} />
-    </mesh>
+    <group>
+      {s.solid && (
+        <mesh geometry={s.solid} castShadow receiveShadow>
+          <meshStandardMaterial color={color} roughness={1} />
+        </mesh>
+      )}
+      {s.crown && crown && (
+        <mesh geometry={s.crown} castShadow>
+          <meshStandardMaterial color={BARK} roughness={1} />
+        </mesh>
+      )}
+      {s.lines && (crown || !s.linesInCrown) && (
+        <lineSegments geometry={s.lines}>
+          <lineBasicMaterial color={p.kind === 'tree' ? BARK : color} transparent opacity={p.kind === 'tree' ? 0.55 : 0.8} />
+        </lineSegments>
+      )}
+    </group>
   )
 }
 
-/** Small seeded random source, so the twigs look the same on every load. */
-function random(seed: number) {
-  let t = seed
-  return () => {
-    t = (t + 0x6d2b79f5) | 0
-    let r = Math.imul(t ^ (t >>> 15), 1 | t)
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+const GRASS = '#a7af8c'
+/** Size of the ground, centred on the house (m). */
+const FIELD = 120
+
+/** Grass, gravel and the pond, painted once onto the middle of the ground. */
+function groundTexture(h: House) {
+  const px = 4096
+  const c = document.createElement('canvas')
+  c.width = c.height = px
+  const ctx = c.getContext('2d')!
+  const [cx, cy] = [h.inner.x / 2, h.inner.y / 2]
+  const k = px / (FIELD * 1000)
+  // Plan mm to canvas pixels: plan x runs down the canvas' u axis (world x), plan y along v (world z).
+  const at = (x: number, y: number): [number, number] => [(x - cx) * k + px / 2, (y - cy) * k + px / 2]
+  const r = random(11)
+  ctx.fillStyle = GRASS
+  ctx.fillRect(0, 0, px, px)
+  for (let i = 0; i < 60000; i++) {
+    ctx.fillStyle = r() < 0.5 ? 'rgba(130,142,105,0.16)' : 'rgba(180,186,150,0.12)'
+    ctx.fillRect(r() * px, r() * px, 2 + r() * 3, 2 + r() * 3)
   }
+  for (const s of h.site.surfaces) {
+    if (s.kind === 'gravel') {
+      ctx.save()
+      ctx.beginPath()
+      s.outline.forEach(([x, y], i) => (i ? ctx.lineTo(...at(x, y)) : ctx.moveTo(...at(x, y))))
+      ctx.closePath()
+      ctx.clip()
+      ctx.fillStyle = '#a49c8b'
+      ctx.fillRect(0, 0, px, px)
+      for (let i = 0; i < 30000; i++) {
+        const v = 120 + r() * 70
+        ctx.fillStyle = `rgba(${v},${v - 8},${v - 22},0.5)`
+        ctx.fillRect(r() * px, r() * px, 1, 1)
+      }
+      // Grass left between and beside the wheel tracks.
+      ctx.fillStyle = 'rgba(150,160,115,0.55)'
+      for (let i = 0; i < 900; i++) ctx.fillRect(r() * px, r() * px, 2 + r() * 4, 2 + r() * 4)
+      ctx.restore()
+    } else {
+      const [x, y] = at(s.at[0], s.at[1])
+      ctx.fillStyle = '#7d847c'
+      ctx.beginPath()
+      ctx.arc(x, y, (s.radius + s.ring) * k, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#8d958e'
+      ctx.beginPath()
+      ctx.arc(x, y, s.radius * k, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
 }
 
-/** Bare branches as line segments (mm): each stem bends from a root towards a point in the crown and throws side twigs. */
-function twigs(seed: number, stems: number, root: (r: () => number) => Vec, tip: (r: () => number) => Vec) {
-  const r = random(seed)
-  const pts: number[] = []
-  const seg = (a: Vec, b: Vec) => pts.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M)
-  const lerp = (a: Vec, b: Vec, k: number, j: number): Vec =>
-    [a[0] + (b[0] - a[0]) * k + (r() - 0.5) * j, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k + (r() - 0.5) * j]
-  for (let i = 0; i < stems; i++) {
-    const a = root(r)
-    const b = tip(r)
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-    let prev = a
-    for (let k = 1; k <= 4; k++) {
-      const next = k === 4 ? b : lerp(a, b, k / 4, len * 0.12)
-      seg(prev, next)
-      if (k > 1) {
-        for (let n = 0; n < 2; n++) {
-          const o = tip(r)
-          seg(next, lerp(next, o, 0.25 + r() * 0.2, len * 0.08))
-        }
+/** Sloping ground: a grid of about 0.8 m shaped by `groundAt`, with the surfaces painted on. */
+function Ground({ h }: { h: House }) {
+  const { geometry, stones } = useMemo(() => {
+    const [cx, cy] = [h.inner.x / 2, h.inner.y / 2]
+    const shape = (size: number, seg: number, lift: number) => {
+      const g = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2)
+      const pos = g.getAttribute('position')
+      for (let i = 0; i < pos.count; i++) {
+        const [x, y] = [pos.getX(i) + cx * M, pos.getZ(i) + cy * M]
+        pos.setXYZ(i, x, (groundAt(h, x / M, y / M) + lift) * M, y)
       }
-      prev = next
+      g.computeVertexNormals()
+      return g
     }
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
-  return g
-}
-
-/** Trees and shrubs, bare as in the winter video: twig lines in a faint volume, so the house stays readable. */
-function PlantModel({ p, g, crown }: { p: Plant; g: number; crown: boolean }) {
-  const shape = useMemo(() => {
-    const seed = [...p.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7)
-    const inEllipsoid = (c: Vec, rx: number, ry: number, rz: number, cos: number, sin: number) => (r: () => number): Vec => {
-      const [u, v, w] = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1].map((n) => Math.cbrt(Math.abs(n)) * Math.sign(n))
-      const [lx, lz] = [u * rx, w * rz]
-      return [c[0] + lx * cos - lz * sin, c[1] + Math.abs(v) ** 0.7 * ry * Math.sign(v), c[2] + lx * sin + lz * cos]
-    }
-    if (p.kind === 'hedge') {
-      const [dx, dy] = [p.to[0] - p.from[0], p.to[1] - p.from[1]]
-      const len = Math.hypot(dx, dy)
-      const [cos, sin] = [dx / len, dy / len]
-      const c: Vec = [(p.from[0] + p.to[0]) / 2, g, (p.from[1] + p.to[1]) / 2]
-      const along = (r: () => number, h: number, wide: number): Vec => {
-        const [l, w] = [(r() - 0.5) * len, (r() - 0.5) * p.width * wide]
-        return [c[0] + l * cos - w * sin, g + h, c[2] + l * sin + w * cos]
-      }
-      return {
-        lines: twigs(seed, Math.round(len / 25), (r) => along(r, 0, 0.4), (r) => along(r, p.height * (0.55 + r() * 0.45), 1)),
-        volume: { pos: [c[0], g + p.height / 2, c[2]] as Vec, scale: [len, p.height, p.width * 0.9] as Vec, rot: -Math.atan2(dy, dx), box: true },
+    // A stone ring around each pond.
+    const r = random(5)
+    const stones: { p: Vec; s: Vec; c: string }[] = []
+    for (const s of h.site.surfaces) {
+      if (s.kind !== 'pond') continue
+      const n = Math.round((2 * Math.PI * (s.radius + s.ring / 2)) / 330)
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + r() * 0.1
+        const d = s.radius + s.ring * (0.3 + r() * 0.4)
+        const [x, y] = [s.at[0] + Math.cos(a) * d, s.at[1] + Math.sin(a) * d]
+        const size = 260 + r() * 160
+        const v = Math.round(130 + r() * 50)
+        stones.push({ p: [x, groundAt(h, x, y) + size * 0.25, y], s: [size, size * 0.6, size * (0.8 + r() * 0.4)], c: `rgb(${v},${v - 6},${v - 14})` })
       }
     }
-    if (p.kind === 'bush') {
-      const c: Vec = [p.at[0], g + p.height / 2, p.at[1]]
-      const tip = inEllipsoid(c, p.radius, p.height / 2, p.radius, 1, 0)
-      return {
-        lines: twigs(seed, 90, (r) => [p.at[0] + (r() - 0.5) * p.radius * 0.5, g, p.at[1] + (r() - 0.5) * p.radius * 0.5], (r) => {
-          const t = tip(r)
-          return [t[0], Math.max(t[1], g + p.height * 0.25), t[2]]
-        }),
-        volume: { pos: c, scale: [p.radius * 0.85, p.height / 2 * 0.85, p.radius * 0.85] as Vec, rot: 0, box: false },
-      }
-    }
-    const [x, y] = p.at
-    const span = p.height - p.fork
-    const c: Vec = [x, g + p.fork + span * 0.55, y]
-    const tip = inEllipsoid(c, p.crown, span * 0.45, p.crown, 1, 0)
-    const limbs = [0, 1.3, 2.5, 3.7, 5].map((a, i): Vec => {
-      const r = p.crown * (i % 2 ? 0.35 : 0.5)
-      return [x + Math.cos(a) * r, g + p.fork + span * (i % 2 ? 0.7 : 0.45), y + Math.sin(a) * r]
-    })
-    return {
-      limbs,
-      lines: twigs(seed, 260, (r) => limbs[Math.floor(r() * limbs.length)], tip),
-      volume: { pos: c, scale: [p.crown * 0.9, span * 0.42, p.crown * 0.9] as Vec, rot: 0, box: false },
-    }
-  }, [p, g])
-  const { volume: v } = shape
+    return { geometry: shape(FIELD, 150, 0), stones }
+  }, [h])
+  const tex = useMemo(() => groundTexture(h), [h])
   return (
     <group>
-      {p.kind === 'tree' && (
-        <>
-          <Limb a={[p.at[0], g, p.at[1]]} b={[p.at[0], g + p.fork, p.at[1]]} r0={p.trunk / 2} r1={p.trunk * 0.4} />
-          {shape.limbs!.map((b, i) => <Limb key={i} a={[p.at[0], g + p.fork, p.at[1]]} b={b} r0={p.trunk * 0.22} r1={50} />)}
-        </>
-      )}
-      {(crown || p.kind !== 'tree') && (
-        <>
-          <lineSegments geometry={shape.lines}>
-            <lineBasicMaterial color={BARK} transparent opacity={0.75} />
-          </lineSegments>
-          {p.kind !== 'tree' && (
-            <mesh position={v.pos.map((n) => n * M) as Vec} rotation-y={v.rot} scale={v.scale.map((n) => n * M) as Vec}>
-              {v.box ? <boxGeometry args={[1, 1, 1]} /> : <sphereGeometry args={[1, 24, 16]} />}
-              <meshStandardMaterial color={TWIGS} roughness={1} transparent opacity={0.35} depthWrite={false} />
-            </mesh>
-          )}
-        </>
-      )}
+      <mesh geometry={geometry} receiveShadow>
+        <meshStandardMaterial map={tex} roughness={1} />
+      </mesh>
+      {stones.map((s, i) => (
+        <mesh key={i} position={s.p.map((n) => n * M) as Vec} scale={s.s.map((n) => (n * M) / 2) as Vec} castShadow receiveShadow>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color={s.c} roughness={0.9} flatShading />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -625,12 +630,9 @@ export default function House3D(props: {
       <StillShadows shown={`${storey} ${interior}`} />
       <FlyTo target={flying} onDone={() => { if (flying) { setFlying(undefined); props.onPick(flying) } }} />
 
-      <mesh rotation-x={-Math.PI / 2} position={[4.8, e.ground * M, 3.6]} receiveShadow>
-        <circleGeometry args={[70, 96]} />
-        <meshStandardMaterial color="#a7af8c" roughness={1} />
-      </mesh>
+      <Ground h={h} />
 
-      {h.garden.map((p) => <PlantModel key={p.id} p={p} g={e.ground} crown={storey === 'all'} />)}
+      {h.garden.map((p) => <PlantModel key={p.id} p={p} h={h} crown={storey === 'all'} />)}
 
       <group
         onClick={pick}

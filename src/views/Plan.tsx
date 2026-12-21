@@ -5,7 +5,7 @@ import { treads } from '../geometry/stairs'
 import { wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Opening, Pt, StoreyId, Wall } from '../house/types'
 
-const d = (pts: Pt[]) => `M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`
+export const d = (pts: Pt[]) => `M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`
 
 function DoorSymbol({ w, o }: { w: Wall; o: Opening }) {
   const swing = o.swing ?? 1

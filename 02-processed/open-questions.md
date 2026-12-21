@@ -64,8 +64,15 @@ Easiest in a door or window opening, without the trim.
 
 ## 7. Garden (all guesses from the video)
 - Large tree, entrance side south of the porch: distance from the entrance wall ___ and from the south gable ___, trunk diameter ___, height ___ (modelled 4.8 m out, 0.8 m short of the south gable, trunk 60 cm, 13 m tall, crown 10 m across)
-- Hedge north of the north gable: where it meets the house ___, length ___, height ___, width ___ (modelled 1.5 m from the wall, about 3.3 m in from the entrance corner, 4 m long, 3.6 m tall, 1.1 m wide, running straight north)
-- Round shrub in front of the north gable: distance from the wall ___, distance from the garden corner ___, width ___, height ___ (modelled centre 1.7 m out, 5 m in from the entrance corner, 3 m wide and tall)
+- Hedge along the south and garden sides: distance from the south gable ___ and from the garden wall ___, where each end stops ___, height ___, width ___ (modelled 10 m out from both, 3 m tall, 1 m wide)
+- Round shrub in front of the north gable: distance from the wall ___, distance from the garden corner ___, width ___, height ___ (modelled centre 1.7 m out, 5 m in from the entrance corner, 3.2 m wide, 4 m tall at the back)
+
+## 8. Ground (guesses from the owner and the video)
+- Entrance side: how much higher the ground is about 8–9 m out ___ (modelled 1.2 m)
+- South side: rise about 5 m out ___ (modelled 0.3 m)
+- Fall across the lawn towards the west ___ (modelled 1.2 cm per m)
+- Pond north of the kitchen gable: distance from the wall ___, from the entrance corner ___, diameter ___ (modelled 4 m out, 2.3 m in, 2.6 m across plus a stone ring)
+- Gravel and wheel tracks on the entrance side: where they start and end ___
 
 ## Not measured, by agreement
 - Basement (only height approx. 172) and attic. Shown as "ikke oppmålt".
