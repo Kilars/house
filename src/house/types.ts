@@ -124,7 +124,15 @@ export interface House {
   items: Item[]
   exterior: Exterior
   stairs: Stairs
+  /** Trees and shrubs around the house, standing on the ground. */
+  garden: Plant[]
 }
+
+/** Positions in plan mm (outside the walls is negative or beyond `inner`). Bare winter shapes. */
+export type Plant =
+  | { id: string; kind: 'tree'; at: Pt; trunk: number; height: number; crown: number; fork: number }
+  | { id: string; kind: 'bush'; at: Pt; radius: number; height: number }
+  | { id: string; kind: 'hedge'; from: Pt; to: Pt; width: number; height: number }
 
 export interface Stairs {
   risers: number[]

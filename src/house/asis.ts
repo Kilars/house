@@ -203,4 +203,13 @@ export const asIs: House = {
     inner: [[5870, 960], [5870, 2260], [5280, 2260]],
     hatch: [[5280, 1790], [6665, 1790], [6665, 3070], [5280, 3070]],
   },
+  // Estimated from the exterior video (frames 1-8, 69-116); sizes and distances are guesses.
+  garden: [
+    // Large deciduous tree on the entrance side, south of the porch. Trunk forks low.
+    { id: 'tre', kind: 'tree', at: [9000, -5000], trunk: 600, height: 13000, crown: 5000, fork: 2500 },
+    // Tall clipped hedge with a flat top, running north from the north gable.
+    { id: 'hekk', kind: 'hedge', from: [-1700, 3300], to: [-5700, 3300], width: 1100, height: 3600 },
+    // Big round shrub in front of the north gable, towards the heat pump.
+    { id: 'busk', kind: 'bush', at: [-1900, 5000], radius: 1500, height: 3000 },
+  ],
 }

@@ -10,6 +10,7 @@ Observations only. No dimensions are taken from video.
 - **Garden side:** dormer in the middle with a tall three-pane window. Below it the terrace door. Three-pane windows on the ground floor to the left (spisestue) and right (TV-stue). Raised timber terrace with privacy screen and railing. The stairs leave the cut north-west corner at an angle, about 35° to the house wall.
 - **Left gable:** two three-pane windows upstairs, one on the ground floor (kjøkken) on the entrance side of the gable. Heat pump outdoor unit near the garden corner. Basement window.
 - **Entrance side:** no windows between the left corner and the porch, only a vent. Porch with its own gable roof, open entrance in line with the front door, a green-framed window on each side. Three steps cut into the porch floor inside the opening. The wall to the left of the porch (bathroom) is not visible.
+- **Garden:** a large bare deciduous tree stands on the entrance side, beyond the south end of the porch; its trunk forks low and the crown reaches over the south gable. Along the north gable a big round bare shrub stands in front of the wall towards the heat pump, and behind it a tall clipped hedge with a flat, stubby top runs away from the house. Positions and sizes in the model are guesses.
 
 ## Interior (182 s)
 - **Gang:** laminate floor. Stairs start by the bathroom door, run towards the garden side and turn right in the corner. The door to the TV-stue is beside them.

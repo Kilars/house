@@ -62,5 +62,10 @@ Easiest in a door or window opening, without the trim.
 - Hovedsoverom window sill may be nearer 75 than 90.
 - D6: no door leaf visible, modelled as an open doorway.
 
+## 7. Garden (all guesses from the video)
+- Large tree, entrance side south of the porch: distance from the entrance wall ___ and from the south gable ___, trunk diameter ___, height ___ (modelled 4.8 m out, 0.8 m short of the south gable, trunk 60 cm, 13 m tall, crown 10 m across)
+- Hedge north of the north gable: where it meets the house ___, length ___, height ___, width ___ (modelled 1.5 m from the wall, about 3.3 m in from the entrance corner, 4 m long, 3.6 m tall, 1.1 m wide, running straight north)
+- Round shrub in front of the north gable: distance from the wall ___, distance from the garden corner ___, width ___, height ___ (modelled centre 1.7 m out, 5 m in from the entrance corner, 3 m wide and tall)
+
 ## Not measured, by agreement
 - Basement (only height approx. 172) and attic. Shown as "ikke oppmålt".

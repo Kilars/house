@@ -8,7 +8,7 @@ import {
   acrossHouse, alongHouse, claddingGeometry, floorPlane, gableSection, M, roofLines, slab, slopePlane, wallGeometry, wallMatrix,
 } from '../geometry/solids3d'
 import { treads } from '../geometry/stairs'
-import type { House, Item, Opening, Pt, StoreyId, Wall } from '../house/types'
+import type { House, Item, Opening, Plant, Pt, StoreyId, Wall } from '../house/types'
 import { boards, decking, tiles } from './textures'
 
 const FLOOR: Record<string, string> = {
@@ -370,6 +370,134 @@ function Outside({ h }: { h: House }) {
   )
 }
 
+const BARK = '#5b4a3f'
+const TWIGS = '#6e5548'
+
+/** A cylinder between two points (mm), for trunks and limbs. */
+function Limb({ a, b, r0, r1 }: { a: Vec; b: Vec; r0: number; r1: number }) {
+  const [p, q] = [new THREE.Vector3(...a).multiplyScalar(M), new THREE.Vector3(...b).multiplyScalar(M)]
+  const dir = q.clone().sub(p)
+  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize())
+  return (
+    <mesh position={p.clone().add(q).multiplyScalar(0.5)} quaternion={quat} castShadow>
+      <cylinderGeometry args={[r1 * M, r0 * M, dir.length(), 10]} />
+      <meshStandardMaterial color={BARK} roughness={1} />
+    </mesh>
+  )
+}
+
+/** Small seeded random source, so the twigs look the same on every load. */
+function random(seed: number) {
+  let t = seed
+  return () => {
+    t = (t + 0x6d2b79f5) | 0
+    let r = Math.imul(t ^ (t >>> 15), 1 | t)
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Bare branches as line segments (mm): each stem bends from a root towards a point in the crown and throws side twigs. */
+function twigs(seed: number, stems: number, root: (r: () => number) => Vec, tip: (r: () => number) => Vec) {
+  const r = random(seed)
+  const pts: number[] = []
+  const seg = (a: Vec, b: Vec) => pts.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M)
+  const lerp = (a: Vec, b: Vec, k: number, j: number): Vec =>
+    [a[0] + (b[0] - a[0]) * k + (r() - 0.5) * j, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k + (r() - 0.5) * j]
+  for (let i = 0; i < stems; i++) {
+    const a = root(r)
+    const b = tip(r)
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    let prev = a
+    for (let k = 1; k <= 4; k++) {
+      const next = k === 4 ? b : lerp(a, b, k / 4, len * 0.12)
+      seg(prev, next)
+      if (k > 1) {
+        for (let n = 0; n < 2; n++) {
+          const o = tip(r)
+          seg(next, lerp(next, o, 0.25 + r() * 0.2, len * 0.08))
+        }
+      }
+      prev = next
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
+  return g
+}
+
+/** Trees and shrubs, bare as in the winter video: twig lines in a faint volume, so the house stays readable. */
+function PlantModel({ p, g, crown }: { p: Plant; g: number; crown: boolean }) {
+  const shape = useMemo(() => {
+    const seed = [...p.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7)
+    const inEllipsoid = (c: Vec, rx: number, ry: number, rz: number, cos: number, sin: number) => (r: () => number): Vec => {
+      const [u, v, w] = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1].map((n) => Math.cbrt(Math.abs(n)) * Math.sign(n))
+      const [lx, lz] = [u * rx, w * rz]
+      return [c[0] + lx * cos - lz * sin, c[1] + Math.abs(v) ** 0.7 * ry * Math.sign(v), c[2] + lx * sin + lz * cos]
+    }
+    if (p.kind === 'hedge') {
+      const [dx, dy] = [p.to[0] - p.from[0], p.to[1] - p.from[1]]
+      const len = Math.hypot(dx, dy)
+      const [cos, sin] = [dx / len, dy / len]
+      const c: Vec = [(p.from[0] + p.to[0]) / 2, g, (p.from[1] + p.to[1]) / 2]
+      const along = (r: () => number, h: number, wide: number): Vec => {
+        const [l, w] = [(r() - 0.5) * len, (r() - 0.5) * p.width * wide]
+        return [c[0] + l * cos - w * sin, g + h, c[2] + l * sin + w * cos]
+      }
+      return {
+        lines: twigs(seed, Math.round(len / 25), (r) => along(r, 0, 0.4), (r) => along(r, p.height * (0.55 + r() * 0.45), 1)),
+        volume: { pos: [c[0], g + p.height / 2, c[2]] as Vec, scale: [len, p.height, p.width * 0.9] as Vec, rot: -Math.atan2(dy, dx), box: true },
+      }
+    }
+    if (p.kind === 'bush') {
+      const c: Vec = [p.at[0], g + p.height / 2, p.at[1]]
+      const tip = inEllipsoid(c, p.radius, p.height / 2, p.radius, 1, 0)
+      return {
+        lines: twigs(seed, 90, (r) => [p.at[0] + (r() - 0.5) * p.radius * 0.5, g, p.at[1] + (r() - 0.5) * p.radius * 0.5], (r) => {
+          const t = tip(r)
+          return [t[0], Math.max(t[1], g + p.height * 0.25), t[2]]
+        }),
+        volume: { pos: c, scale: [p.radius * 0.85, p.height / 2 * 0.85, p.radius * 0.85] as Vec, rot: 0, box: false },
+      }
+    }
+    const [x, y] = p.at
+    const span = p.height - p.fork
+    const c: Vec = [x, g + p.fork + span * 0.55, y]
+    const tip = inEllipsoid(c, p.crown, span * 0.45, p.crown, 1, 0)
+    const limbs = [0, 1.3, 2.5, 3.7, 5].map((a, i): Vec => {
+      const r = p.crown * (i % 2 ? 0.35 : 0.5)
+      return [x + Math.cos(a) * r, g + p.fork + span * (i % 2 ? 0.7 : 0.45), y + Math.sin(a) * r]
+    })
+    return {
+      limbs,
+      lines: twigs(seed, 260, (r) => limbs[Math.floor(r() * limbs.length)], tip),
+      volume: { pos: c, scale: [p.crown * 0.9, span * 0.42, p.crown * 0.9] as Vec, rot: 0, box: false },
+    }
+  }, [p, g])
+  const { volume: v } = shape
+  return (
+    <group>
+      {p.kind === 'tree' && (
+        <>
+          <Limb a={[p.at[0], g, p.at[1]]} b={[p.at[0], g + p.fork, p.at[1]]} r0={p.trunk / 2} r1={p.trunk * 0.4} />
+          {shape.limbs!.map((b, i) => <Limb key={i} a={[p.at[0], g + p.fork, p.at[1]]} b={b} r0={p.trunk * 0.22} r1={50} />)}
+        </>
+      )}
+      {(crown || p.kind !== 'tree') && (
+        <>
+          <lineSegments geometry={shape.lines}>
+            <lineBasicMaterial color={BARK} transparent opacity={0.75} />
+          </lineSegments>
+          <mesh position={v.pos.map((n) => n * M) as Vec} rotation-y={v.rot} scale={v.scale.map((n) => n * M) as Vec}>
+            {v.box ? <boxGeometry args={[1, 1, 1]} /> : <sphereGeometry args={[1, 24, 16]} />}
+            <meshStandardMaterial color={TWIGS} roughness={1} transparent opacity={p.kind === 'tree' ? 0.1 : 0.35} depthWrite={false} />
+          </mesh>
+        </>
+      )}
+    </group>
+  )
+}
+
 /** Turns the camera to look straight down at a room, then reports that it has arrived. */
 function FlyTo({ target, onDone }: { target?: RoomShape; onDone: () => void }) {
   const { camera, controls } = useThree()
@@ -483,6 +611,8 @@ export default function House3D(props: {
         <circleGeometry args={[70, 96]} />
         <meshStandardMaterial color="#a7af8c" roughness={1} />
       </mesh>
+
+      {h.garden.map((p) => <PlantModel key={p.id} p={p} g={e.ground} crown={storey === 'all'} />)}
 
       <group
         onClick={pick}
