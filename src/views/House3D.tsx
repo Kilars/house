@@ -488,10 +488,12 @@ function PlantModel({ p, g, crown }: { p: Plant; g: number; crown: boolean }) {
           <lineSegments geometry={shape.lines}>
             <lineBasicMaterial color={BARK} transparent opacity={0.75} />
           </lineSegments>
-          <mesh position={v.pos.map((n) => n * M) as Vec} rotation-y={v.rot} scale={v.scale.map((n) => n * M) as Vec}>
-            {v.box ? <boxGeometry args={[1, 1, 1]} /> : <sphereGeometry args={[1, 24, 16]} />}
-            <meshStandardMaterial color={TWIGS} roughness={1} transparent opacity={p.kind === 'tree' ? 0.1 : 0.35} depthWrite={false} />
-          </mesh>
+          {p.kind !== 'tree' && (
+            <mesh position={v.pos.map((n) => n * M) as Vec} rotation-y={v.rot} scale={v.scale.map((n) => n * M) as Vec}>
+              {v.box ? <boxGeometry args={[1, 1, 1]} /> : <sphereGeometry args={[1, 24, 16]} />}
+              <meshStandardMaterial color={TWIGS} roughness={1} transparent opacity={0.35} depthWrite={false} />
+            </mesh>
+          )}
         </>
       )}
     </group>
@@ -500,11 +502,13 @@ function PlantModel({ p, g, crown }: { p: Plant; g: number; crown: boolean }) {
 
 /** Turns the camera to look straight down at a room, then reports that it has arrived. */
 function FlyTo({ target, onDone }: { target?: RoomShape; onDone: () => void }) {
-  const { camera, controls } = useThree()
+  const { camera, controls, invalidate } = useThree()
   const start = useRef<{ at: number; from: THREE.Vector3; look: THREE.Vector3 } | null>(null)
+  useEffect(() => { if (target) invalidate() }, [target, invalidate])
   useFrame(({ clock }) => {
     const c = controls as unknown as Controls | null
     if (!target || !c) { start.current = null; return }
+    invalidate()
     const now = clock.elapsedTime
     start.current ??= { at: now, from: camera.position.clone(), look: c.target.clone() }
     const p = Math.min(1, (now - start.current.at) / 0.8)
@@ -519,14 +523,26 @@ function FlyTo({ target, onDone }: { target?: RoomShape; onDone: () => void }) {
   return null
 }
 
+/** The scene is static, so the shadow map is drawn again only when what is shown changes. */
+function StillShadows({ shown }: { shown: string }) {
+  const { gl, invalidate } = useThree()
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = true
+    invalidate()
+  }, [gl, shown, invalidate])
+  return null
+}
+
 function Rig({ open }: { open: boolean }) {
-  const { camera, controls, size } = useThree()
+  const { camera, controls, size, invalidate } = useThree()
   const portrait = size.width < size.height
   useEffect(() => {
     // From the garden side and south, as in the video. Further out on narrow screens.
     const k = portrait ? 1.95 : 1.22
     camera.position.set(4.4 + 11.5 * k, 7 * k, 5 + 15 * k)
-  }, [camera, portrait])
+    invalidate()
+  }, [camera, portrait, invalidate])
   useEffect(() => {
     // Look down into the rooms when the roof is off. Keeps the direction and distance.
     const c = controls as unknown as Controls | null
@@ -536,7 +552,8 @@ function Rig({ open }: { open: boolean }) {
     s.phi = open ? Math.min(s.phi, 0.62) : Math.max(s.phi, 1.2)
     camera.position.setFromSpherical(s).add(c.target)
     c.update()
-  }, [camera, controls, open, portrait])
+    invalidate()
+  }, [camera, controls, open, portrait, invalidate])
   return (
     <OrbitControls
       makeDefault enableDamping target={[4.4, 1.9, 5]}
@@ -596,7 +613,7 @@ export default function House3D(props: {
   }
 
   return (
-    <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 34, near: 0.1, far: 200 }} style={{ cursor: hovered ? 'pointer' : 'grab' }}>
+    <Canvas flat shadows frameloop="demand" dpr={[1, 1.5]} camera={{ fov: 34, near: 0.1, far: 200 }} style={{ cursor: hovered ? 'pointer' : 'grab' }}>
       <color attach="background" args={['#e9ebe6']} />
       <fog attach="fog" args={['#e9ebe6', 45, 95]} />
       <hemisphereLight args={['#f4f7fb', '#aaa694', 2.1]} />
@@ -605,6 +622,7 @@ export default function House3D(props: {
         shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-camera-far={60}
       />
       <Rig open={storey !== 'all'} />
+      <StillShadows shown={`${storey} ${interior}`} />
       <FlyTo target={flying} onDone={() => { if (flying) { setFlying(undefined); props.onPick(flying) } }} />
 
       <mesh rotation-x={-Math.PI / 2} position={[4.8, e.ground * M, 3.6]} receiveShadow>
