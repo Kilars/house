@@ -52,32 +52,32 @@ function alongY(storey: StoreyId, id: string, [x0, x1]: Pt, [y0, y1]: Pt, e: Wal
 const ground: Wall[] = [
   alongY('1', 'w1-north', [-OUT, 0], [-OUT, Y + OUT], {
     outside: 1,
-    openings: [window_({ id: 'V-kjokken', from: 1200, width: 1770, sill: 950 })],
+    openings: [window_({ id: 'V-kjokken', from: 1100, width: 1770, sill: 950 })],
   }),
   alongY('1', 'w1-south', [X, X + OUT], [-OUT, Y + OUT], { outside: -1 }),
   alongX('1', 'w1-east', [-OUT, 0], [0, X], {
     outside: -1,
     openings: [
       door({ id: 'D3', from: 4900, width: 850, hinge: 'start', swing: -1 }),
-      window_({ id: 'V-bad', from: 7600, width: 900, sill: 1000, height: 1100, widthSource: 'estimated' }),
+      window_({ id: 'V-bad', from: 7400, width: 1100, sill: 1000, height: 1100, widthSource: 'estimated' }),
     ],
   }),
   alongX('1', 'w1-west', [Y, Y + OUT], [0, X], {
     outside: 1,
     openings: [
       window_({ id: 'V-spisestue', from: 870, width: 1770 }),
-      door({ id: 'D-terrasse', from: 4780, width: 820, hinge: 'start', swing: 1, widthSource: 'estimated' }),
+      door({ id: 'D-terrasse', from: 4780, width: 820, hinge: 'end', swing: 1, widthSource: 'estimated' }),
       window_({ id: 'V-tvstue', from: 6910, width: 1770 }),
     ],
   }),
   alongY('1', 'w1-kitchen-hall', [3710, 3830], [0, 3480], {
-    openings: [door({ id: 'D2', from: 1250, width: 830, hinge: 'start', swing: 1 })],
+    openings: [door({ id: 'D2', from: 1100, width: 830, hinge: 'start', swing: 1 })],
   }),
   alongX('1', 'w1-kitchen-dining', [3480, 3600], [0, 3920], {
-    openings: [door({ id: 'D6', from: 1500, width: 840, hinge: 'end', swing: -1 })],
+    openings: [door({ id: 'D6', from: 1500, width: 840, hinge: 'start', swing: 1, leaf: false })],
   }),
   alongY('1', 'w1-dining-tv', [3770, 3920], [3600, Y], {
-    openings: [door({ id: 'D5', from: 4700, width: 840, hinge: 'start', swing: 1 })],
+    openings: [door({ id: 'D5', from: 4700, width: 840, hinge: 'end', swing: 1 })],
   }),
   alongX('1', 'w1-hall-tv', [3060, 3210], [3830, X], {
     openings: [door({ id: 'D1', from: 4550, width: 830, hinge: 'end', swing: 1 })],
@@ -90,14 +90,13 @@ const ground: Wall[] = [
   // The bathroom measures 15 x 12 cm less than the space it stands in: assumed built-out walls.
   alongY('1', 'w1-bath-lining-south', [9420, X], [0, 3060]),
   alongX('1', 'w1-bath-lining-west', [2940, 3060], [6790, 9420]),
-  alongX('1', 'w1-bath-tub-end', [1040, 1140], [8650, 9420]),
 ]
 
 const upper: Wall[] = [
   alongY('2', 'w2-north', [-OUT, 0], [-OUT, Y + OUT], {
     outside: 1,
     openings: [
-      window_({ id: 'V-gjesterom', from: 1200, width: 1770 }),
+      window_({ id: 'V-gjesterom', from: 1100, width: 1770 }),
       window_({ id: 'V-hovedsoverom', from: 4400, width: 1770 }),
     ],
   }),
@@ -118,23 +117,25 @@ const upper: Wall[] = [
   alongX('2', 'w2-west-s', [Y, Y + OUT], [6800, X], { outside: 1 }),
   alongY('2', 'w2-guest-loft', [3720, 3820], [3070, 3460]),
   alongY('2', 'w2-guest-hall', [3720, 3835], [0, 3070], {
-    openings: [door({ id: 'D8', from: 950, width: 830, hinge: 'start', swing: 1 })],
+    openings: [door({ id: 'D8', from: 950, width: 830, hinge: 'end', swing: 1 })],
   }),
   // 23 cm is what remains between the two measured rooms. Not explained yet.
   alongX('2', 'w2-guest-main', [3460, 3690], [0, 3700]),
   alongY('2', 'w2-main-loft', [3700, 3820], [3190, Y], {
     top: 'flat',
-    openings: [door({ id: 'D10', from: 4900, width: 730, hinge: 'start', swing: 1 })],
+    openings: [door({ id: 'D10', from: 4900, width: 730, hinge: 'end', swing: 1 })],
   }),
   alongX('2', 'w2-hall-loft', [3070, 3190], [3820, 6780], {
-    openings: [door({ id: 'D7', from: 4150, width: 850, hinge: 'start', swing: 1 })],
+    openings: [door({ id: 'D7', from: 4330, width: 850, hinge: 'start', swing: 1 })],
   }),
   alongX('2', 'w2-office-loft', [3080, 3190], [6780, X], {
     openings: [door({ id: 'D11', from: 8000, width: 820, hinge: 'end', swing: 1 })],
   }),
   alongY('2', 'w2-hall-office', [6665, 6780], [0, 3190]),
   alongY('2', 'w2-wc-hall', [4425, 4545], [0, 920]),
-  alongX('2', 'w2-wc-stairs', [1700, 1790], [5240, 6665]),
+  alongX('2', 'w2-wc-stairs', [1700, 1790], [5240, 6665], {
+    openings: [window_({ id: 'V-toalett', from: 5600, width: 550, sill: 1800, height: 400, frame: 'white', widthSource: 'estimated' })],
+  }),
   {
     id: 'w2-wc-diagonal', storey: '2', a: [4511.5, 890], b: [5271.5, 1730], thickness: 90, top: 'roof',
     openings: [{
@@ -157,6 +158,7 @@ export const asIs: House = {
     { id: 'pipe-1', storey: '1', name: 'Pipe', min: [3310, 3080], max: [3710, 3480] },
     { id: 'pipe-2', storey: '2', name: 'Pipe', min: [3320, 3060], max: [3720, 3460] },
     { id: 'kasse-gang', storey: '1', name: 'Kasse', min: [6370, 0], max: [6670, 160] },
+    { id: 'tub-end', storey: '1', name: 'Vegg ved badekar', min: [8600, 900], max: [9420, 1140], height: 1950 },
   ],
   rooms: [
     { id: 'gang-1', storey: '1', name: 'Gang', seed: [4500, 2500], height: 2310, slopes: [], floor: 'laminate' },
@@ -182,8 +184,14 @@ export const asIs: House = {
     gables: 400,
     dormer: { x: [3700, 6800], eave: 5200 },
     chimney: { min: [3310, 3070], max: [3710, 3470], top: 7650 },
-    porch: { x: [3800, 6600], depth: 2200, floor: -120, eave: 2150, ridge: 3000 },
-    terrace: { x: [2500, 6750], depth: 3600, floor: -120 },
+    porch: {
+      x: [3600, 7100], depth: 1850, floor: -120, eave: 2150, ridge: 3200,
+      opening: [4800, 5900], steps: { depth: 650, run: 300, rise: 205 },
+    },
+    terrace: {
+      x: [2500, 6750], depth: 4800, floor: -120,
+      cut: { x: 1170, y: 820 }, steps: { count: 5, run: 275, rise: 132 },
+    },
   },
   stairs: {
     risers: [230, 220, 220, 220, 220, 220, 220, 225, 220, 225, 190, 210],
@@ -193,6 +201,6 @@ export const asIs: House = {
     ],
     outer: [[6665, 960], [6665, 3060], [5280, 3060]],
     inner: [[5870, 960], [5870, 2260], [5280, 2260]],
-    hatch: [[5870, 1790], [6665, 1790], [6665, 3070], [5280, 3070], [5280, 2260], [5870, 2260]],
+    hatch: [[5280, 1790], [6665, 1790], [6665, 3070], [5280, 3070]],
   },
 }

@@ -16,7 +16,8 @@ Width is 177 for all three-pane windows. Height and sill are inside the frame; s
 | Loftstue, dormer | west | | | |
 | Loftstue, gable | south gable | | | |
 | Kontor | south gable | | | |
-| Bad (width: ___ ) | which wall? assumed east, right of the porch | | | |
+| Bad (width: ___ ) | east, between the door corner and the washing machine | | | |
+| Toalett, small inner window (width: ___ ) | towards the stairs | | | |
 
 ## 2. Doors
 Widths are known, except the terrace door. One standard door height: ___
@@ -50,8 +51,16 @@ Easiest in a door or window opening, without the trim.
 - Plinth height above ground: ___
 
 ## 5. Terrace and porch
+- Terrace stairs: width ___, how far the cut corner reaches along the front ___ and along the north side ___ (modelled 117 and 82)
+- Porch steps: width ___, how far they cut into the floor ___ (modelled 65)
 - Terrace: length ___, depth ___, height above ground ___, distance from the nearest house corner ___
 - Porch: width ___, depth ___, eave height ___, distance from the nearest house corner ___
+
+## 6. Seen in the video, worth a check
+- D7 and D11: the wooden bed fills nearly all the wall between them, so they may be closer than modelled.
+- Bathroom floor is a step higher than the hall: ___ (not modelled)
+- Hovedsoverom window sill may be nearer 75 than 90.
+- D6: no door leaf visible, modelled as an open doorway.
 
 ## Not measured, by agreement
 - Basement (only height approx. 172) and attic. Shown as "ikke oppmålt".

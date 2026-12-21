@@ -22,7 +22,7 @@ const tag = (name) => async (page) => {
 const results = await Promise.all([
   check('#/3d/1', 'plan/1/kjokken', tag('Kjøkken')),
   check('#/3d/2', 'plan/2/loftstue', tag('Loftstue')),
-  check('#/3d/all', 'plan/1/tv-stue', async () => [356, 497]),
+  check('#/3d/all', 'plan/1/tv-stue', async () => [414, 456]),
   check('#/3d/all', '3d/2', async () => [229, 181]),
 ])
 await browser.close()

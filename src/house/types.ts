@@ -22,6 +22,8 @@ export interface Opening {
   /** Doors: which end of the opening the hinge is at, and which side of the wall it opens to. */
   hinge?: 'start' | 'end'
   swing?: 1 | -1
+  /** Doorway where the door itself has been taken off. */
+  leaf?: false
   frame?: 'white' | 'grey'
 }
 
@@ -46,6 +48,8 @@ export interface Solid {
   name: string
   min: Pt
   max: Pt
+  /** Only when it stops below the ceiling. */
+  height?: number
 }
 
 export interface Slope {
@@ -75,7 +79,9 @@ export interface Item {
   kind: 'box' | 'table' | 'chair' | 'bed' | 'sofa' | 'round'
   min: Pt
   max: Pt
+  /** Top and, for wall-hung items, underside above the floor. */
   height: number
+  base?: number
   color: string
   /** Direction the back of a chair, sofa or bed points. */
   back?: 'n' | 's' | 'e' | 'w'
@@ -93,8 +99,16 @@ export interface Exterior {
   gables: number
   dormer: { x: [number, number]; eave: number }
   chimney: { min: Pt; max: Pt; top: number }
-  porch: { x: [number, number]; depth: number; floor: number; eave: number; ridge: number }
-  terrace: { x: [number, number]; depth: number; floor: number }
+  /** The steps are cut into the porch floor, inside the opening. */
+  porch: {
+    x: [number, number]; depth: number; floor: number; eave: number; ridge: number
+    opening: [number, number]; steps: { depth: number; run: number; rise: number }
+  }
+  /** `cut` is taken off the north-west corner; the stairs leave at a right angle to that edge. */
+  terrace: {
+    x: [number, number]; depth: number; floor: number
+    cut: { x: number; y: number }; steps: { count: number; run: number; rise: number }
+  }
 }
 
 export interface House {

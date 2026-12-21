@@ -63,7 +63,7 @@ describe('furniture', () => {
     const others = house.items.filter((o) => o !== i && o.storey === i.storey).map((o): Polygon => [rect(o.min, o.max)])
     expect(areaOf(clip.intersection([box], others))).toBeLessThan(0.001)
     const sweeps = house.walls.filter((w) => w.storey === i.storey)
-      .flatMap((w) => w.openings.filter((o) => o.type === 'door').map((o): Polygon => [doorSweep(w, o)]))
+      .flatMap((w) => w.openings.filter((o) => o.type === 'door' && o.leaf !== false).map((o): Polygon => [doorSweep(w, o)]))
     expect(areaOf(clip.intersection([box], sweeps))).toBeLessThan(0.001)
     expect(shapes.some((s) => s.room.storey === i.storey && areaOf(clip.difference([box], [s.outline])) < 0.001)).toBe(true)
   })

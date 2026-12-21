@@ -19,8 +19,12 @@ function DoorSymbol({ w, o }: { w: Wall; o: Opening }) {
   return (
     <g className="door">
       <path d={d(wallQuad(w, o.at, o.at + o.width))} className="opening" />
-      <path d={`M${hinge}L${open}`} className="leaf" />
-      <path d={`M${open}A${o.width} ${o.width} 0 0 ${cross > 0 ? 1 : 0} ${latch}`} className="swing" />
+      {o.leaf !== false && (
+        <>
+          <path d={`M${hinge}L${open}`} className="leaf" />
+          <path d={`M${open}A${o.width} ${o.width} 0 0 ${cross > 0 ? 1 : 0} ${latch}`} className="swing" />
+        </>
+      )}
     </g>
   )
 }

@@ -69,6 +69,7 @@ function WindowModel({ o, w }: { o: Opening; w: Wall }) {
 }
 
 function DoorModel({ o, w }: { o: Opening; w: Wall }) {
+  if (o.leaf === false) return null
   const swing = o.swing ?? 1
   const towards = o.hinge === 'end' ? -1 : 1
   const angle = w.outside ? 0 : (78 * Math.PI) / 180
@@ -80,7 +81,7 @@ function DoorModel({ o, w }: { o: Opening; w: Wall }) {
     >
       <Box min={[Math.min(0, towards * o.width), 5, -20]} max={[Math.max(0, towards * o.width), o.height - 10, 20]} color={color} />
       {o.id === 'D-terrasse' && (
-        <Box min={[150, 950, -24]} max={[o.width - 150, o.height - 180, 24]} color="#6f8792" />
+        <Box min={[towards === 1 ? 150 : 150 - o.width, 950, -24]} max={[towards === 1 ? o.width - 150 : -150, o.height - 180, 24]} color="#6f8792" />
       )}
     </group>
   )
@@ -153,11 +154,13 @@ function ItemModel({ i, floor }: { i: Item; floor: number }) {
       <group>
         {box('frame', [x0, 0, y0], [x1, 280, y1], '#a57f55')}
         {box('mattress', [x0 + 20, 280, y0 + 20], [x1 - 20, i.height, y1 - 20])}
-        {box('pillow', [x0 + 120, i.height, y1 - 480], [x1 - 120, i.height + 110, y1 - 80], '#b5605a')}
+        {i.back === 's'
+          ? box('pillow', [x1 - 480, i.height, y0 + 120], [x1 - 80, i.height + 110, y1 - 120], '#efece6')
+          : box('pillow', [x0 + 120, i.height, y1 - 480], [x1 - 120, i.height + 110, y1 - 80], '#efece6')}
       </group>
     )
   }
-  return box('box', [x0, 0, y0], [x1, i.height, y1])
+  return box('box', [x0, i.base ?? 0, y0], [x1, i.height, y1])
 }
 
 function StairsModel({ h }: { h: House }) {
@@ -168,7 +171,7 @@ function StairsModel({ h }: { h: House }) {
 /** White railing around the stair opening upstairs. */
 function HatchRail({ h }: { h: House }) {
   const f = h.exterior.upperFloor
-  const inner: Pt[] = [[5280, 2260], [5870, 2260], [5870, 1790]]
+  const inner: Pt[] = [[5280, 1830], [5280, 2260]]
   return (
     <>
       {inner.slice(1).map((b, i) => {
@@ -256,9 +259,11 @@ function Outside({ h }: { h: House }) {
     const { eave, ridge, floor } = e.porch
     const over = 280
     const fall = (ridge - eave) / (mid - x0)
-    const window_ = (a: number): Pt[] => [[a, 750], [a, 1850], [a + 380, 1850], [a + 380, 750]]
+    const [o0, o1] = e.porch.opening
+    const windows = [x0 + 210, x1 - 920]
+    const hole = (a: number): Pt[] => [[a, 760], [a, 2100], [a + 710, 2100], [a + 710, 760]]
     const facade: Pt[] = [
-      [x0, floor], [mid - 600, floor], [mid - 600, 2000], [mid + 600, 2000], [mid + 600, floor], [x1, floor],
+      [x0, floor], [o0, floor], [o0, 2150], [o1, 2150], [o1, floor], [x1, floor],
       [x1, eave], [mid, ridge], [x0, eave],
     ]
     const side = (s: 1 | -1): Pt[] => {
@@ -267,8 +272,9 @@ function Outside({ h }: { h: House }) {
       return [[edge, z + 120], [mid, ridge + 120], [mid, ridge], [edge, z]]
     }
     return {
-      y0, y1, x0, x1, mid, floor, eave,
-      facade: acrossHouse(facade, y0, y0 + 120, [window_(x0 + 300), window_(x1 - 680)]),
+      y0, y1, x0, x1, o0, o1, floor, eave, windows,
+      base: slab([[x0, y0], [o0, y0], [o0, y0 + e.porch.steps.depth], [o1, y0 + e.porch.steps.depth], [o1, y0], [x1, y0], [x1, y1], [x0, y1]], e.ground - 100, floor),
+      facade: acrossHouse(facade, y0, y0 + 120, windows.map(hole)),
       roof: [side(-1), side(1)].map((s) => acrossHouse(s, y0 - 350, y1)),
       lid: acrossHouse([[x0, eave], [x1, eave], [mid, ridge]], y1 - 60, y1),
     }
@@ -276,10 +282,26 @@ function Outside({ h }: { h: House }) {
   const [tx0, tx1] = e.terrace.x
   const deck = e.terrace.floor
   const far = front + e.terrace.depth
-  const boardsTop = useMemo(() => floorPlane(rect([tx0, front], [tx1, far]), deck), [tx0, tx1, front, far, deck])
+  const { cut, steps } = e.terrace
+  // North-west corner, where the stairs leave at an angle.
+  const [cx, cy] = [tx0 + cut.x, far - cut.y]
+  const terrace = useMemo(() => {
+    const outline: Pt[] = [[tx0, front], [tx1, front], [tx1, far], [cx, far], [tx0, cy]]
+    const len = Math.hypot(cut.x, cut.y)
+    const out = (p: Pt, d: number): Pt => [p[0] - (cut.y / len) * d, p[1] + (cut.x / len) * d]
+    return {
+      top: floorPlane(outline, deck),
+      body: slab(outline, deck - 50, deck - 4),
+      frame: slab(outline, deck - 200, deck - 50),
+      treads: Array.from({ length: steps.count }, (_, i) => {
+        const [near, end, top] = [i * steps.run, (i + 1) * steps.run, deck - (i + 1) * steps.rise]
+        return slab([out([tx0, cy], near), out([cx, far], near), out([cx, far], end), out([tx0, cy], end)], top - steps.rise, top)
+      }),
+    }
+  }, [h])
   const WHITE = '#f1efe8'
   const DARK = '#6a574e'
-  const balusters = Array.from({ length: Math.floor((tx1 - tx0 - 1700) / 130) }, (_, i) => tx0 + 100 + i * 130)
+  const balusters = Array.from({ length: Math.floor((tx1 - 1600 - cx) / 130) }, (_, i) => cx + 100 + i * 130)
   const cellar: { min: Vec; max: Vec }[] = [
     { min: [-t - 12, g + 170, 2100], max: [-t + 40, g + 430, 2800] },
     { min: [inner.x + t - 40, g + 170, 1500], max: [inner.x + t + 12, g + 430, 2200] },
@@ -293,9 +315,27 @@ function Outside({ h }: { h: House }) {
       <Box min={[-t + 2, e.claddingBottom, -t + 2]} max={[inner.x + t - 2, -4, front - 2]} color={WHITE} />
       {cellar.map((c, i) => <Box key={i} min={c.min} max={c.max} color="#3a4244" />)}
 
-      <Box min={[porch.x0, g - 100, porch.y0]} max={[porch.x1, porch.floor, porch.y1]} color="#b5b2aa" />
-      {[1, 2, 3].map((n) => (
-        <Box key={n} min={[porch.mid - 600, g - 100, porch.y0 - n * 280]} max={[porch.mid + 600, porch.floor - n * 170, porch.y0 - (n - 1) * 280]} color="#b5b2aa" />
+      <Solid geometry={porch.base} color="#b5b2aa" />
+      {[1, 2].map((n) => {
+        const { depth, run, rise } = e.porch.steps
+        const back = porch.y0 + depth - (n - 1) * run
+        return <Box key={n} min={[porch.o0, g - 100, n === 2 ? porch.y0 : back - run]} max={[porch.o1, porch.floor - n * rise, back]} color={n === 1 ? '#aeb1b3' : '#a3a6a8'} />
+      })}
+      {/* The ground rises to the lowest step. */}
+      <mesh position={[((porch.o0 + porch.o1) / 2) * M, (g + 125) * M, (porch.y0 - 700) * M]} receiveShadow>
+        <cylinderGeometry args={[1.5, 4.2, 0.25, 64]} />
+        <meshStandardMaterial color="#a7af8c" roughness={1} />
+      </mesh>
+      {porch.windows.map((x) => (
+        <group key={x}>
+          {[[x, x + 90, 760, 2100], [x + 620, x + 710, 760, 2100], [x, x + 710, 760, 850], [x, x + 710, 2010, 2100]].map(([a, b, c, d]) => (
+            <Box key={`${a}${b}${c}`} min={[a, c, porch.y0 - 20]} max={[b, d, porch.y0 + 100]} color="#66785f" />
+          ))}
+          <mesh position={[(x + 355) * M, 1430 * M, (porch.y0 + 50) * M]}>
+            <planeGeometry args={[0.55, 1.2]} />
+            <meshStandardMaterial color="#6f8792" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+        </group>
       ))}
       {[porch.x0, porch.x1 - 120].map((x) => (
         <Box key={x} min={[x, porch.floor, porch.y0 + 120]} max={[x + 120, porch.eave, porch.y1]} color={WHITE} />
@@ -304,27 +344,28 @@ function Outside({ h }: { h: House }) {
       <Solid geometry={porch.lid} color={WHITE} />
       {porch.roof.map((r, i) => <Solid key={i} geometry={r} color="#78473e" />)}
 
-      <Box min={[tx0, deck - 50, front]} max={[tx1, deck - 4, far]} color={DARK} />
-      <mesh geometry={boardsTop} receiveShadow>
+      <Solid geometry={terrace.body} color={DARK} />
+      <mesh geometry={terrace.top} receiveShadow>
         <meshStandardMaterial color="#ffffff" map={decking} roughness={0.8} />
       </mesh>
-      <Box min={[tx0 + 60, deck - 230, front]} max={[tx1 - 60, deck - 50, far - 60]} color={DARK} />
-      {[tx0 + 250, (tx0 + tx1) / 2, tx1 - 250].flatMap((x) => [front + 1500, far - 350].map((y) => (
+      <Solid geometry={terrace.frame} color={DARK} />
+      {[tx0 + 250, (tx0 + tx1) / 2, tx1 - 250].flatMap((x) => [front + 1900, far - 350].filter((y) => x > cx || y < cy).map((y) => (
         <Box key={`${x}${y}`} min={[x - 70, g - 100, y - 70]} max={[x + 70, deck - 230, y + 70]} color={CONCRETE} />
       )))}
       {/* Privacy screen to the south, railing to the west and at the corner by the stairs. */}
-      <Box min={[tx1 - 60, deck + 60, front]} max={[tx1, deck + 1750, front + 2500]} color={WHITE} />
-      <Box min={[tx1 - 60, deck + 60, front + 2500]} max={[tx1, deck + 1000, far]} color={WHITE} />
+      <Box min={[tx1 - 60, deck + 60, front]} max={[tx1, deck + 1750, front + 3500]} color={WHITE} />
+      <Box min={[tx1 - 60, deck + 60, front + 3500]} max={[tx1, deck + 1000, far]} color={WHITE} />
       <Box min={[tx1 - 1600, deck + 60, far - 60]} max={[tx1, deck + 1000, far]} color={WHITE} />
-      {[deck + 80, deck + 950].map((z) => <Box key={z} min={[tx0, z, far - 60]} max={[tx1 - 1600, z + 60, far]} color={WHITE} />)}
+      {[deck + 80, deck + 950].map((z) => <Box key={z} min={[cx, z, far - 60]} max={[tx1 - 1600, z + 60, far]} color={WHITE} />)}
       {balusters.map((x) => <Box key={x} min={[x, deck + 80, far - 45]} max={[x + 40, deck + 960, far - 15]} color={WHITE} />)}
-      {[0, 1].map((n) => <Box key={n} min={[tx0, n * 870 + deck + 80, front + 200]} max={[tx0 + 60, n * 870 + deck + 140, front + 1500]} color={WHITE} />)}
-      {Array.from({ length: 10 }, (_, i) => front + 220 + i * 130).map((y) => (
+      {[0, 1].map((n) => <Box key={n} min={[tx0, n * 870 + deck + 80, front]} max={[tx0 + 60, n * 870 + deck + 140, cy]} color={WHITE} />)}
+      {Array.from({ length: Math.floor((cy - front) / 130) }, (_, i) => front + 60 + i * 130).map((y) => (
         <Box key={y} min={[tx0 + 15, deck + 80, y]} max={[tx0 + 45, deck + 960, y + 40]} color={WHITE} />
       ))}
-      {[1, 2, 3, 4].map((n) => (
-        <Box key={n} min={[tx0 - n * 290, deck - n * 136 - 45, front + 1600]} max={[tx0 - (n - 1) * 290, deck - n * 136, far - 60]} color="#7d6a60" />
+      {([[tx0, cy - 60], [cx - 60, far - 120]] as Pt[]).map(([x, y]) => (
+        <Box key={x} min={[x, deck, y]} max={[x + 120, deck + 1020, y + 120]} color={WHITE} />
       ))}
+      {terrace.treads.map((t, i) => <Solid key={i} geometry={t} color="#6f5d54" edges />)}
     </group>
   )
 }
@@ -350,13 +391,13 @@ function FlyTo({ target, onDone }: { target?: RoomShape; onDone: () => void }) {
   return null
 }
 
-function Rig({ h, open }: { h: House; open: boolean }) {
+function Rig({ open }: { open: boolean }) {
   const { camera, controls, size } = useThree()
   const portrait = size.width < size.height
   useEffect(() => {
     // From the garden side and south, as in the video. Further out on narrow screens.
-    const k = portrait ? 1.85 : 1.12
-    camera.position.set(4.8 + 11.5 * k, 7 * k, 3.6 + 15 * k)
+    const k = portrait ? 1.95 : 1.22
+    camera.position.set(4.4 + 11.5 * k, 7 * k, 5 + 15 * k)
   }, [camera, portrait])
   useEffect(() => {
     // Look down into the rooms when the roof is off. Keeps the direction and distance.
@@ -370,7 +411,7 @@ function Rig({ h, open }: { h: House; open: boolean }) {
   }, [camera, controls, open, portrait])
   return (
     <OrbitControls
-      makeDefault enableDamping target={[(h.inner.x / 2) * M, 2.2, (h.inner.y / 2) * M]}
+      makeDefault enableDamping target={[4.4, 1.9, 5]}
       minDistance={4} maxDistance={45} maxPolarAngle={Math.PI * 0.495}
     />
   )
@@ -435,7 +476,7 @@ export default function House3D(props: {
         position={[17, 16, 13]} intensity={2.1} color="#fff3df" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
         shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-camera-far={60}
       />
-      <Rig h={h} open={storey !== 'all'} />
+      <Rig open={storey !== 'all'} />
       <FlyTo target={flying} onDone={() => { if (flying) { setFlying(undefined); props.onPick(flying) } }} />
 
       <mesh rotation-x={-Math.PI / 2} position={[4.8, e.ground * M, 3.6]} receiveShadow>
@@ -457,7 +498,7 @@ export default function House3D(props: {
           </mesh>
         ))}
         {h.solids.filter((s) => visible(s.storey)).map((s) => (
-          <Box key={s.id} min={[s.min[0], level(s.storey), s.min[1]]} max={[s.max[0], level(s.storey) + h.storeyHeight[s.storey] - 2, s.max[1]]} color="#dedad0" />
+          <Box key={s.id} min={[s.min[0], level(s.storey), s.min[1]]} max={[s.max[0], level(s.storey) + (s.height ?? h.storeyHeight[s.storey] - 2), s.max[1]]} color="#dedad0" />
         ))}
         <StairsModel h={h} />
         {visible('2') && <><Solid geometry={upperSlab} color="#f1efe8" /><HatchRail h={h} /></>}
