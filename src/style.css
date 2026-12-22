@@ -29,6 +29,11 @@ h1 a { color: inherit; text-decoration: none; }
 .choice button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 .choice button:focus-visible { outline-offset: -4px; outline-color: #c98b7f; }
 
+.download { display: flex; align-items: center; gap: 6px; }
+.download span { font-size: 0.9rem; font-weight: 550; }
+.download button { min-height: 36px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 5px; background: none; font-weight: 600; }
+.download button::before { content: '↓ '; }
+.download button:hover { background: var(--ink); color: var(--paper); }
 .switch { display: flex; align-items: center; gap: 9px; min-height: 36px; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; }
 .switch span { width: 38px; height: 22px; border: 1px solid var(--ink); border-radius: 11px; position: relative; transition: background 0.15s; }

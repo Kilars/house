@@ -3,6 +3,7 @@ import { cm, m2 } from './format'
 import { findRooms, type RoomShape } from './geometry/rooms'
 import { house } from './house'
 import type { StoreyId } from './house/types'
+import { downloadDxf, downloadPdf } from './export'
 import { useRoute } from './route'
 import { Plan, roomOpenings } from './views/Plan'
 import { PlanNice } from './views/PlanNice'
@@ -98,6 +99,11 @@ export function App() {
           <span aria-hidden="true" />
           Interiør
         </label>}
+        <div className="download" role="group" aria-label="Last ned plantegning">
+          <span>Last ned plan</span>
+          <button type="button" onClick={() => downloadDxf(house)} title="Begge etasjer i mm, for AutoCAD, ArchiCAD, Revit og andre tegneprogram">DXF</button>
+          <button type="button" onClick={() => void downloadPdf(house)} title="Begge etasjer på A3 i målestokk 1:50, klar til utskrift">PDF</button>
+        </div>
       </header>
 
       <main>
