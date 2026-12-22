@@ -17,6 +17,7 @@ src/house/furniture.ts  furniture, checked against the interior video
 src/geometry/           pure functions: rooms from walls, areas, 3D shapes, stairs, terrain (groundAt). No React.
 src/views/PlanNice.tsx  default plan ("Enkel"): floors in their material, sizes on labels
 src/views/Plan.tsx      technical plan ("Teknisk", ?teknisk): dimension lines, door swings
+src/views/SectionView.tsx  section through the stairs (#/snitt), from src/geometry/section.ts
 src/views/House3D.tsx   3D view; plants.ts builds the trees, bush and hedge
 src/route.ts            all view state is in the URL hash, e.g. #/plan/2/loftstue?interior
 02-processed/           transcribed measurements, video notes, open questions

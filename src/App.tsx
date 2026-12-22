@@ -6,6 +6,8 @@ import type { StoreyId } from './house/types'
 import { useRoute } from './route'
 import { Plan, roomOpenings } from './views/Plan'
 import { PlanNice } from './views/PlanNice'
+import { SectionFacts } from './views/SectionFacts'
+import { SectionView } from './views/SectionView'
 
 const House3D = lazy(() => import('./views/House3D'))
 
@@ -69,7 +71,7 @@ export function App() {
       <header>
         <h1><a href="#/3d/all">Huset i dag</a></h1>
         <Choice
-          label="Visning" value={route.view} options={[['3d', '3D'], ['plan', 'Plan']]}
+          label="Visning" value={route.view} options={[['3d', '3D'], ['plan', 'Plan'], ['snitt', 'Snitt']]}
           onChange={(view) => go({ view, room: undefined })}
         />
         {route.view === '3d'
@@ -79,7 +81,7 @@ export function App() {
               onChange={(storey) => go({ storey })}
             />
           )
-          : (
+          : route.view === 'plan' && (
             <Choice
               label="Etasje" value={planStorey} options={[['2', '2. etasje'], ['1', '1. etasje']]}
               onChange={(storey) => go({ storey, room: undefined })}
@@ -91,11 +93,11 @@ export function App() {
             onChange={(v) => go({ technical: v === 'teknisk' })}
           />
         )}
-        <label className="switch">
+        {route.view !== 'snitt' && <label className="switch">
           <input type="checkbox" checked={route.interior} onChange={(e) => go({ interior: e.target.checked })} />
           <span aria-hidden="true" />
           Interiør
-        </label>
+        </label>}
       </header>
 
       <main>
@@ -109,16 +111,26 @@ export function App() {
               <p className="hint">Dra for å se rundt. Klikk på et rom for å åpne plantegningen.</p>
             </Suspense>
           )
+          : route.view === 'snitt' ? <SectionView house={house} />
           : (
+            <>
             <PlanView
               technical={route.technical} house={house} storey={planStorey} shapes={shapes[planStorey]} room={room} interior={route.interior}
               hovered={hovered} onHover={setHovered} onPick={(id) => go({ room: id === route.room ? undefined : id })}
             />
+            {!room && (
+              <p className="legend">
+                <span><i className="dash" /> Stiplet: plassering anslått fra video</span>
+                <span>Mål er innvendige · veggtykkelse antatt</span>
+              </p>
+            )}
+            </>
           )}
       </main>
 
       <aside>
-        {room && (
+        {route.view === 'snitt' && <SectionFacts house={house} />}
+        {route.view !== 'snitt' && room && (
           <>
             <button type="button" className="back" onClick={() => go({ room: undefined })}>← Hele {planStorey}. etasje</button>
             <RoomFacts s={room} />

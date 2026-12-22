@@ -134,3 +134,37 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .nice .size path { stroke: #7d7464; stroke-width: 16; fill: none; }
 .nice .furniture text { fill: #fff; font-weight: 600; paint-order: stroke; stroke: rgb(0 0 0 / 45%); stroke-width: 18; }
 .nice .furniture.light text { fill: #3a3833; stroke: rgb(255 255 255 / 55%); }
+
+/* Legend under the plan. */
+.legend { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 4px 10px; border-radius: 4px; background: rgb(244 243 238 / 88%); font-size: 0.85rem; color: var(--soft); pointer-events: none; }
+.legend .dash { display: inline-block; width: 22px; vertical-align: middle; border-top: 2px dashed var(--ink); margin-right: 4px; }
+.nice .guess { stroke: #25302d; stroke-width: 22; stroke-dasharray: 70 50; }
+.plan:not(.nice) .guess .frame, .plan:not(.nice) .guess .leaf { stroke-dasharray: 50 35; }
+.plan:not(.nice) .guess .opening { fill: #f1efe6; }
+
+/* Section (snitt). */
+.plan.section { background: #eef0ea; }
+.plan.section { text-anchor: middle; }
+.section text { fill: var(--ink); }
+.section .soft, .section tspan.soft { fill: var(--soft); }
+.section .ground-line { fill: none; stroke: #6f6650; stroke-width: 30; }
+.section .basement { fill: #f3efe6; stroke: var(--soft); stroke-width: 18; stroke-dasharray: 90 60; }
+.section .concrete { fill: #a8a59b; }
+.section .slab { fill: url(#assumed); }
+.section .wall { fill: #3d4744; }
+.section .glass { fill: #cfe3ea; }
+.section .room { fill: #fffefa; }
+.section .attic { fill: #ebe7dc; stroke: #c9c2b2; stroke-width: 10; stroke-dasharray: 60 40; }
+.section .roof { fill: #8a4a3e; }
+.section .stair { fill: #c9a56f; stroke: #8f7044; stroke-width: 12; }
+.section .deck { fill: #7f6559; }
+.section .rail { stroke: #f4f3ee; stroke-width: 50; }
+.section .headroom path { stroke: #c8705f; stroke-width: 18; stroke-dasharray: 60 40; }
+.section .headroom text { fill: #a3483a; font-weight: 600; paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
+.section .room-label .name { font-weight: 650; }
+.section .room-label text { paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
+.section .level path { fill: var(--ink); }
+.section .level .tick { stroke: var(--ink); stroke-width: 12; fill: none; }
+.section .level text { fill: var(--ink); font-weight: 600; }
+.section .level tspan.soft { font-weight: 450; }
+.section .side { fill: var(--soft); font-weight: 650; letter-spacing: 0.04em; }

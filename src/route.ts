@@ -3,7 +3,7 @@ import type { StoreyId } from './house/types'
 
 /** The whole view state lives in the URL, so any view can be shared as a link. */
 export interface Route {
-  view: '3d' | 'plan'
+  view: '3d' | 'plan' | 'snitt'
   /** 'all' shows the complete house, only in 3D. */
   storey: StoreyId | 'all'
   room?: string
@@ -17,7 +17,7 @@ export function parse(hash: string): Route {
   const [view, storey, room] = path.split('/')
   const isPlan = view === 'plan'
   return {
-    view: isPlan ? 'plan' : '3d',
+    view: isPlan ? 'plan' : view === 'snitt' ? 'snitt' : '3d',
     storey: storey === '1' || storey === '2' ? storey : isPlan ? '1' : 'all',
     room: isPlan && room ? room : undefined,
     interior: new URLSearchParams(query).has('interior'),
@@ -26,6 +26,7 @@ export function parse(hash: string): Route {
 }
 
 export function href(r: Route): string {
+  if (r.view === 'snitt') return '#/snitt'
   const storey = r.view === 'plan' && r.storey === 'all' ? '1' : r.storey
   const room = r.view === 'plan' && r.room ? `/${r.room}` : ''
   const query = [r.interior && 'interior', r.view === 'plan' && r.technical && 'teknisk'].filter(Boolean).join('&')

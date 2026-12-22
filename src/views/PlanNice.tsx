@@ -194,7 +194,7 @@ function RoomSize({ s }: { s: RoomShape }) {
   )
 }
 
-const LABEL_AT: Record<string, Pt> = { 'gang-1': [4950, 1650], toalett: [5800, 620], 'gang-2': [4850, 2150], loftstue: [6400, 4600] }
+const LABEL_AT: Record<string, Pt> = { 'gang-1': [4560, 1400], toalett: [5800, 620], 'gang-2': [4850, 2150], loftstue: [6400, 4600] }
 
 export function PlanNice(props: {
   house: House
@@ -241,6 +241,9 @@ export function PlanNice(props: {
         <path className="nice-walls" d={solidArea(h, storey).flat().map((r) => d(r as Pt[])).join('')} fillRule="evenodd" />
         {walls.flatMap((w) => w.openings.map((o) => (
           <path key={o.id} d={d(wallQuad(w, o.at, o.at + o.width))} className={o.type === 'window' ? 'glass' : 'doorway'} />
+        )))}
+        {walls.flatMap((w) => w.openings.filter((o) => o.placeSource === 'estimated').map((o) => (
+          <path key={`g${o.id}`} d={d(wallQuad(w, o.at, o.at + o.width))} className="guess" fill="none" />
         )))}
         {walls.flatMap((w) => w.openings.filter((o) => o.type === 'window').map((o) => (
           <path key={o.id} d={`M${wallPoint(w, o.at)}L${wallPoint(w, o.at + o.width)}`} className="glass-line" />

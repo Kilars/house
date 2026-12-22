@@ -17,7 +17,7 @@ function DoorSymbol({ w, o }: { w: Wall; o: Opening }) {
   const latch = wallPoint(w, latchAt, face)
   const cross = (open[0] - hinge[0]) * (latch[1] - hinge[1]) - (open[1] - hinge[1]) * (latch[0] - hinge[0])
   return (
-    <g className="door">
+    <g className={o.placeSource === 'estimated' ? 'door guess' : 'door'}>
       <path d={d(wallQuad(w, o.at, o.at + o.width))} className="opening" />
       {o.leaf !== false && (
         <>
@@ -33,7 +33,7 @@ function WindowSymbol({ w, o }: { w: Wall; o: Opening }) {
   const end = o.at + o.width
   const panes = o.width > 1200 ? 3 : 1
   return (
-    <g className="window">
+    <g className={o.placeSource === 'estimated' ? 'window guess' : 'window'}>
       <path d={d(wallQuad(w, o.at, end))} className="opening" />
       <path d={d(wallQuad(w, o.at, end))} className="frame" />
       <path d={`M${wallPoint(w, o.at)}L${wallPoint(w, end)}`} className="frame" />
@@ -268,8 +268,8 @@ export function Plan(props: {
           ? <RoomDimensions h={h} s={room} />
           : (
             <>
-              <Dimension a={[0, -1250]} b={[h.inner.x, -1250]} label={cm(h.inner.x)} size={190} />
-              <Dimension a={[-750, h.inner.y]} b={[-750, 0]} label={cm(h.inner.y)} size={190} />
+              <Dimension a={[0, -1250]} b={[h.inner.x, -1250]} label={`${cm(h.inner.x)} innvendig`} size={190} />
+              <Dimension a={[-750, h.inner.y]} b={[-750, 0]} label={`${cm(h.inner.y)} innvendig`} size={190} />
               <ScaleBar x={0} y={h.inner.y + 1150} />
               <North x={h.inner.x - 300} y={h.inner.y + 1250} />
             </>

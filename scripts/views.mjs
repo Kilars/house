@@ -17,7 +17,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
     page.on('pageerror', (e) => console.error(hash, e.message))
     await page.goto(base + hash)
-    const is3d = !hash.includes('plan')
+    const is3d = !hash.includes('plan') && !hash.includes('snitt')
     await page.waitForSelector(is3d ? 'canvas' : '.plan', { timeout: 20000 })
     await page.waitForTimeout(is3d ? 2500 : 300)
     await page.screenshot({ path: `${out}/v${i}.png` })

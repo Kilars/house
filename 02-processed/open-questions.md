@@ -85,7 +85,7 @@ Easiest in a door or window opening, without the trim.
 
 ## 10. Stairs, for a section drawing
 - Opening in the upper floor, exact: length ___, width ___, distance to the nearest walls ___
-- Headroom at the tightest point, and where that is ___
+- Headroom at the tightest point, and where that is ___ (the model gives only about 1,49 m at the edge of the opening, with an assumed 24 cm floor: either the opening starts earlier than modelled or it really is tight)
 - Free floor around the stairs, on both floors ___
 
 ## 11. Whole house checks
@@ -112,15 +112,15 @@ Easiest in a door or window opening, without the trim.
 The review's view: the biggest gain is showing what is certain and adding the vertical information, not nicer 3D. Garden, furniture and 3D polish won't change what an architect draws.
 
 Fixes, no new measurements needed:
-- Guessed door and window positions look as exact as laser measurements. Draw them dashed or lighter, with a note on the full plan.
-- Wall thickness is assumed; mark it "antatt".
-- 957 × 719 is the inside size; label it "innvendig" and add the outside size when measured.
+- Done: guessed door and window positions are dashed, with a note on the full plan.
+- Done: wall thickness marked "antatt" in the plan note.
+- Done: 957 × 719 labelled "innvendig". Add the outside size when measured.
 - Show the basement stairs and door in Gang (needs section 9).
-- In "Enkel", the Gang label covers a door and part of the stairs.
+- Done: the Gang label in "Enkel" moved off the stairs.
 - Print layout: A3 PDF at 1:50 or 1:100, with scale and date.
 
 New views, in this order:
-1. Section (snitt) from basement to ridge through the stairs, with heights. Stairs, basement and sloped ceilings all depend on it.
+1. Done (first version, #/snitt): section from basement to ridge through the stairs, with heights. Basement and attic are outlines until measured.
 2. Four facades with eave and ridge heights.
 3. "Ønsker" page: each wish with priority, reason and the room it affects.
 4. Technical layer: main fuse, water, drains, chimney, vents, beam direction.
