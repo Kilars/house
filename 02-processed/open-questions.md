@@ -74,5 +74,55 @@ Easiest in a door or window opening, without the trim.
 - Pond north of the kitchen gable: distance from the wall ___, from the entrance corner ___, diameter ___ (modelled 4 m out, 2.3 m in, 2.6 m across plus a stone ring)
 - Gravel and wheel tracks on the entrance side: where they start and end ___
 
-## Not measured, by agreement
-- Basement (only height approx. 172) and attic. Shown as "ikke oppmålt".
+## 9. Basement (from the architect review: the most useful new data)
+- Each room: length ___, width ___
+- Height under the beams ___ and between them ___
+- Wall thickness ___, pillars (where, size) ___
+- Stairs down: where they start, width, number of steps, rise ___
+- Door to the basement stairs: which wall in Gang, width ___ (not drawn yet)
+- Basement floor compared with the ground outside, on each side ___
+- Where it is damp ___
+
+## 10. Stairs, for a section drawing
+- Opening in the upper floor, exact: length ___, width ___, distance to the nearest walls ___
+- Headroom at the tightest point, and where that is ___
+- Free floor around the stairs, on both floors ___
+
+## 11. Whole house checks
+- Diagonals in each room (the model assumes square corners): ___
+- Floor level with a cross-line laser, at each corner and mid-room: ___
+- Doors and windows: distance from the corner, height and sill, see sections 1 and 2. Wall thickness: section 3 (it may explain the 11 missing between Gjesterom and Hovedsoverom).
+- Outside length, width, plinth, eave and ridge: section 4.
+- Ground on the entrance side: if it really rises about 1.2 m away from the house, water may run towards the wall. Worth checking with the damp spots.
+
+## 12. Attic
+- Height at the ridge ___
+- Rafter size ___ and spacing ___
+- Insulation: type and thickness ___
+
+## 13. Photos (keep private, never in the repo)
+- Every wall in every room, straight on
+- Basement corners and damp spots, with a ruler in the picture
+- Beams, rafters and pipes wherever they are visible
+
+## Not measured yet
+- Basement (only height approx. 172) and attic. Shown as "ikke oppmålt". What to measure is in sections 9 and 12.
+
+# For the site (from an architect review)
+The review's view: the biggest gain is showing what is certain and adding the vertical information, not nicer 3D. Garden, furniture and 3D polish won't change what an architect draws.
+
+Fixes, no new measurements needed:
+- Guessed door and window positions look as exact as laser measurements. Draw them dashed or lighter, with a note on the full plan.
+- Wall thickness is assumed; mark it "antatt".
+- 957 × 719 is the inside size; label it "innvendig" and add the outside size when measured.
+- Show the basement stairs and door in Gang (needs section 9).
+- In "Enkel", the Gang label covers a door and part of the stairs.
+- Print layout: A3 PDF at 1:50 or 1:100, with scale and date.
+
+New views, in this order:
+1. Section (snitt) from basement to ridge through the stairs, with heights. Stairs, basement and sloped ceilings all depend on it.
+2. Four facades with eave and ridge heights.
+3. "Ønsker" page: each wish with priority, reason and the room it affects.
+4. Technical layer: main fuse, water, drains, chimney, vents, beam direction.
+5. "Problemer" layer: damp, draughts, cold rooms, sloping floors.
+6. DXF export, so the architect doesn't have to redraw.
