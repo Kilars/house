@@ -32,16 +32,16 @@ export interface Section {
   rooms: SectionRoom[]
   /** Walls cut through, with the openings at the cut left out. */
   walls: (Band & { outer: boolean; holes: Band[] })[]
-  /** Upper floor, with the stair opening left out. */
-  slabs: Band[]
+  /** Upper floor, with the stair opening left out and the sloped ceiling under its edge cut away. */
+  slabs: Pt[][]
   /** Roof top line and its underside, from eave edge to eave edge. */
   roof: { top: Pt[]; under: Pt[] }
   /** Unheated space between the upper ceiling and the roof. */
   attic: Pt[]
   /** Treads cut through: y extent and top. */
   steps: Band[]
-  /** Lowest clear height above the stairs, and where it is. */
-  headroom: { y: number; z: number; clear: number }
+  /** Lowest clear height above the stairs, and where it is. Measured when the stairs have a soffit. */
+  headroom: { y: number; z: number; clear: number; measured: boolean }
   ground: { east: Pt[]; west: Pt[] }
   basement: Band
   porch?: { y0: number; y1: number; floor: number; roof: number; window?: [number, number] }
@@ -127,7 +127,7 @@ export function section(h: House, x = sectionX(h)): Section {
   // The upper floor, broken where the stair opening is.
   const hatch = crossing(h.stairs.hatch, x)
   const slab = { y0: -t, y1: front, z0: up - UPPER_FLOOR, z1: up }
-  const slabs = hatch ? [{ ...slab, y1: hatch[0] }, { ...slab, y0: hatch[1] }] : [slab]
+  const rect = (b: Band): Pt[] => [[b.y0, b.z0], [b.y1, b.z0], [b.y1, b.z1], [b.y0, b.z1]]
 
   const steps = treads(h.stairs).flatMap((tr) => {
     const c = crossing(tr.outline, x)
@@ -136,7 +136,20 @@ export function section(h: House, x = sectionX(h)): Section {
   // Going up, the edge of the opening is the tightest point: under it, the tread below.
   const edgeY = hatch ? hatch[0] : 0
   const under_ = steps.filter((s) => s.y0 <= edgeY).sort((a, b) => b.y0 - a.y0)[0]
-  const headroom = { y: edgeY, z: under_?.z1 ?? 0, clear: up - UPPER_FLOOR - (under_?.z1 ?? 0) }
+  const soffit = h.stairs.soffit
+  const z = under_?.z1 ?? 0
+  const headroom = soffit
+    ? { y: edgeY, z, clear: soffit.top, measured: true }
+    : { y: edgeY, z, clear: slab.z0 - z, measured: false }
+  // The sloped ceiling runs from the slab underside, above the step that leaves the measured bottom
+  // clearance, up to the measured top clearance at the edge of the opening. Its length is not measured.
+  const foot = soffit && steps
+    .filter((st) => st.y1 <= edgeY)
+    .sort((a, b) => Math.abs(a.z1 + soffit.bottom - slab.z0) - Math.abs(b.z1 + soffit.bottom - slab.z0))[0]
+  const lower: Pt[] = hatch && foot && z + headroom.clear > slab.z0
+    ? [[slab.y0, slab.z0], [(foot.y0 + foot.y1) / 2, slab.z0], [edgeY, z + headroom.clear], [edgeY, slab.z1], [slab.y0, slab.z1]]
+    : rect(hatch ? { ...slab, y1: hatch[0] } : slab)
+  const slabs = hatch ? [lower, rect({ ...slab, y0: hatch[1] })] : [lower]
 
   // Attic: above the flat part of the upper ceiling, up to the roof underside.
   const atticTop = (y: number) => topAt(y) - e.roofBuildUp

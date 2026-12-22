@@ -96,7 +96,7 @@ export function SectionView({ house: h }: { house: House }) {
       <path d={poly(s.attic)} className="attic" />
       <text x={(s.attic[0][0] + s.attic[2][0]) / 2} y={-(s.attic[0][1] + 450)} fontSize={230} className="soft">Loft · ikke oppmålt</text>
       <path d={poly([...s.roof.top, ...s.roof.under.slice().reverse()])} className="roof" />
-      {s.slabs.map((b) => <path key={b.y0} d={box(b)} className="slab" />)}
+      {s.slabs.map((p) => <path key={p[0][0]} d={poly(p)} className="slab" />)}
       {stair.length > 0 && <path d={poly(stair)} className="stair" />}
       {s.walls.map((w) => (
         <g key={`${w.y0}${w.z0}`}>
@@ -106,11 +106,11 @@ export function SectionView({ house: h }: { house: House }) {
       ))}
 
       {/* Headroom at the edge of the stair opening. */}
-      <g className="headroom">
+      <g className={s.headroom.measured ? 'headroom measured' : 'headroom'}>
         <path d={line([[s.headroom.y, s.headroom.z], [s.headroom.y, s.headroom.z + s.headroom.clear]])} />
         <text x={s.headroom.y - 120} y={-(s.headroom.z + s.headroom.clear - 300)} fontSize={190} style={{ textAnchor: 'end' }}>
           <tspan x={s.headroom.y - 120}>Fri høyde</tspan>
-          <tspan x={s.headroom.y - 120} dy={230}>ca. {m(s.headroom.clear)}</tspan>
+          <tspan x={s.headroom.y - 120} dy={230}>{s.headroom.measured ? '' : 'ca. '}{m(s.headroom.clear)}</tspan>
         </text>
       </g>
 

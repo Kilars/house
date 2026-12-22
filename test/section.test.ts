@@ -17,6 +17,8 @@ describe('section through the stairs', () => {
   })
   it('has sensible heights', () => {
     expect(s.levels.ridge).toBeGreaterThan(s.levels.eave)
+    expect(s.headroom.measured).toBe(true)
+    expect(s.headroom.clear).toBe(1670)
     expect(s.headroom.clear).toBeGreaterThan(1200)
     expect(s.headroom.clear).toBeLessThan(2600)
     for (const r of s.rooms) expect(r.height).toBeGreaterThan(1300)

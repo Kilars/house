@@ -161,6 +161,8 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .section .rail { stroke: #f4f3ee; stroke-width: 50; }
 .section .headroom path { stroke: #c8705f; stroke-width: 18; stroke-dasharray: 60 40; }
 .section .headroom text { fill: #a3483a; font-weight: 600; paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
+.section .headroom.measured path { stroke: #6b6f6a; }
+.section .headroom.measured text { fill: #3d413d; }
 .section .room-label .name { font-weight: 650; }
 .section .room-label text { paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
 .section .level path { fill: var(--ink); }

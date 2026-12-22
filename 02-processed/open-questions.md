@@ -16,7 +16,6 @@ These stay as estimates unless something in the renovation needs them.
 - Terrace door height. Porch, terrace and their steps. Roof overhangs and dormer.
 - Diagonals upstairs. Downstairs: TV-stue fits its sides (697/687 against 691 for a true rectangle). Bad is close (393/389 against 394). Spisestue does not: both diagonals (511/509) are about 10 cm shorter than 377 × 359 allows (521). Either one side is about 10 cm shorter than noted, or the diagonals were not taken corner to corner (the cupboard and the heat pump stand in corners). Not drawn.
 - Shrub, pond and gravel positions; tree and hedge heights.
-- Headroom over the stairs: with the measured opening the section still gives about 1,49 m at its edge (assumed 24 cm floor). Worth a look in person: if it is really that low, people would hit their heads.
 
 ## Out of scope
 - Basement: only the height (185) is measured. The plan is to dry it out and make it higher, not to redraw it. Notes from the video are in `measurements.md`.

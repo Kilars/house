@@ -120,7 +120,7 @@ Diagonals: Spisestue 511 / 509, TV-stue 697 / 687, Bad 393 / 389 (NE–SW / NW�
 | Bad, width 136 | E | 115.5 (116 crossed out) | 78 | 82 SE |
 
 ## Stairs
-- Opening in the upper floor: 123 × 140, written by the heading. Read as 140 north–south by 123 east–west (the old model had 138.5 × 128). Now modelled as 140 × 123, against the south and west walls of the upper hall. The headroom at its edge is unchanged, about 1,49 m.
+- Opening in the upper floor: 123 × 140, written by the heading. Read as 140 north–south by 123 east–west (the old model had 138.5 × 128). Now modelled as 140 × 123, against the south and west walls of the upper hall. The headroom at its edge is unchanged, about 1,49 m (but see below).
 
 ## Upper floor
 
@@ -166,3 +166,7 @@ Rule held across the jamb, read independently twice (Claude and a second agent; 
 Steps:
 - step-b: from the hall laminate up to the bathroom tile, about 18 (top of the threshold board 18.3, nosing 10.3). The bathroom floor is about 18 cm above the hall. Not modelled yet.
 - step-a: from a tiled floor up to laminate, about 16–17. It is a different step from step-b (the tile is the lower floor here); which door it is was not noted.
+
+## Sloped ceiling over the stairs (2026-12-22, photo `01-raw/measurements-2/stair-soffit.jpg`)
+- The ceiling over the lower flight slopes up towards the opening. Clearance down to the step: 167 at the top end of the slope, 186 at its bottom end (owner).
+- So the real headroom is 1,67 m, not the 1,49 m the model worked out from a flat 24 cm floor edge. The model now uses the measured value and draws the slope in the section. Where along the stairs the slope starts is not measured.

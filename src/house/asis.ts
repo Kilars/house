@@ -210,6 +210,8 @@ export const asIs: House = {
     inner: [[5870, 960], [5870, 2260], [5280, 2260]],
     // Opening measured 140 x 123; placed against the south and west walls of the upper hall.
     hatch: [[5265, 1840], [6665, 1840], [6665, 3070], [5265, 3070]],
+    // The ceiling over the lower flight slopes up to the opening: 167 down to the step at its top, 186 at its bottom.
+    soffit: { top: 1670, bottom: 1860 },
   },
   // From the owner and the exterior video; all estimates.
   site: {

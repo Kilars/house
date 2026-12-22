@@ -15,14 +15,14 @@ export function SectionFacts({ house: h }: { house: House }) {
         {s.rooms.map((r) => (
           <div key={`${r.id}${r.y0}`}><dt>Takhøyde {r.name}</dt><dd>{m(r.height)}</dd></div>
         ))}
-        <div><dt>Fri høyde over trappen</dt><dd className="est">ca. {m(s.headroom.clear)}</dd></div>
+        <div><dt>Fri høyde over trappen</dt>{s.headroom.measured ? <dd>{m(s.headroom.clear)}</dd> : <dd className="est">ca. {m(s.headroom.clear)}</dd>}</div>
         <div><dt>Mønehøyde over terreng</dt><dd className="est">ca. {m(s.levels.ridge + ground)}</dd></div>
         <div><dt>Takfot over terreng</dt><dd className="est">ca. {m(s.levels.eave + ground)}</dd></div>
       </dl>
       <p className="note">
         Takhøyder, trinnhøyder, trappeåpningen og avstanden mellom etasjene er målt. Kjelleren er målt til {m(BASEMENT_HEIGHT)} høy.
-        Etasjeskiller ({m(UPPER_FLOOR)}), tak, terreng, bislag og terrasse er anslått. Fri høyde over trappen regnes fra kanten
-        av trappeåpningen. Er den så lav, er det verdt å sjekke på stedet.
+        Etasjeskiller ({m(UPPER_FLOOR)}), tak, terreng, bislag og terrasse er anslått. Fri høyde over trappen er målt under
+        skråtaket ved kanten av trappeåpningen (167 cm, 186 cm i nedre ende).
       </p>
     </section>
   )

@@ -160,4 +160,6 @@ export interface Stairs {
   outer: Pt[]
   inner: Pt[]
   hatch: Pt[]
+  /** Sloped ceiling under the edge of the opening: measured clearance down to the step below, at its top and bottom end. */
+  soffit?: { top: number; bottom: number }
 }
