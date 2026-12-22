@@ -43,12 +43,12 @@ function RoomFacts({ s }: { s: RoomShape }) {
         {openings.map(({ o }) => (
           <li key={o.id}>
             <span>{name(o.id, o.type)}</span>
-            <span className={o.widthSource === 'estimated' ? 'est' : ''}>{o.widthSource === 'estimated' ? 'ca. ' : ''}{cm(o.width)} cm bred</span>
+            <span className={o.widthSource === 'estimated' ? 'est' : ''}>{cm(o.width)} cm bred{o.widthSource === 'estimated' ? '*' : ''}</span>
           </li>
         ))}
       </ul>
       <p className="note">
-        Romstørrelse, takhøyde, bredder og plassering av dører og vinduer er målt. Det som er merket «ca.» eller stiplet, er anslått.
+        Romstørrelse, takhøyde, bredder og plassering av dører og vinduer er målt. Det som er merket *, er anslått.
       </p>
     </section>
   )
@@ -120,7 +120,7 @@ export function App() {
             />
             {!room && (
               <p className="legend">
-                <span><i className="dash" /> Stiplet: plassering anslått</span>
+                <span><b className="star">*</b> anslått, ikke målt</span>
                 <span>Mål er innvendige · veggtykkelse antatt</span>
               </p>
             )}
@@ -156,7 +156,7 @@ export function App() {
           ))}
         </nav>
         <p className="note">
-          Kjeller og loft er ikke oppmålt. Kjelleren er 185 cm høy. Dører og vinduer er målt, unntatt de stiplede. Utvendige mål, tak, terrasse og bislag er anslått fra video.
+          Kjeller og loft er ikke oppmålt. Kjelleren er 185 cm høy. Dører og vinduer er målt, unntatt de som er merket *. Utvendige mål, tak, terrasse og bislag er anslått fra video.
         </p>
       </aside>
     </div>

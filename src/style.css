@@ -87,7 +87,6 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .label .name { font-weight: 650; }
 .dim path { stroke: var(--roof); stroke-width: 9; fill: none; }
 .dim text { fill: var(--roof); font-weight: 550; paint-order: stroke; stroke: #fffefa; stroke-width: 26; }
-.dim.estimated path { stroke-dasharray: 40 28; }
 .item rect, .item ellipse { fill: #e8e2d4; stroke: #8a8577; stroke-width: 9; }
 .item text { fill: #5e594d; }
 .scalebar rect { fill: var(--ink); stroke: var(--ink); stroke-width: 8; }
@@ -137,10 +136,8 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 
 /* Legend under the plan. */
 .legend { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 4px 10px; border-radius: 4px; background: rgb(244 243 238 / 88%); font-size: 0.85rem; color: var(--soft); pointer-events: none; }
-.legend .dash { display: inline-block; width: 22px; vertical-align: middle; border-top: 2px dashed var(--ink); margin-right: 4px; }
-.nice .guess { stroke: #25302d; stroke-width: 22; stroke-dasharray: 70 50; }
-.plan:not(.nice) .guess .frame, .plan:not(.nice) .guess .leaf { stroke-dasharray: 50 35; }
-.plan:not(.nice) .guess .opening { fill: #f1efe6; }
+.legend .star { color: #b0412e; font-weight: 700; }
+.plan text.guess-mark { fill: #b0412e; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 40; }
 
 /* Section (snitt). */
 .plan.section { background: #eef0ea; }

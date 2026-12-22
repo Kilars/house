@@ -5,7 +5,7 @@ import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/ro
 import { treads } from '../geometry/stairs'
 import { wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Pt, Room, StoreyId } from '../house/types'
-import { d, roomOpenings } from './Plan'
+import { d, GuessMark, roomOpenings } from './Plan'
 
 /** Floor finishes, as SVG patterns in mm. */
 function Patterns() {
@@ -174,7 +174,7 @@ function OpeningTags({ h, s }: { h: House; s: RoomShape }) {
       {roomOpenings(h, s).map(({ w, o, side }) => {
         const [x, y] = wallPoint(w, o.at + o.width / 2, side * (w.thickness / 2 + 300))
         const what = o.type === 'window' ? 'Vindu' : o.id === 'D-terrasse' ? 'Terrassedør' : 'Dør'
-        const width = `${o.widthSource === 'estimated' ? 'ca. ' : ''}${Math.round(o.width / 10)} cm`
+        const width = `${Math.round(o.width / 10)} cm${o.widthSource === 'estimated' ? '*' : ''}`
         return <Card key={o.id} x={x} y={y} lines={[`${what} ${width}`]} size={95} strong={false} />
       })}
     </>
@@ -242,12 +242,10 @@ export function PlanNice(props: {
         {walls.flatMap((w) => w.openings.map((o) => (
           <path key={o.id} d={d(wallQuad(w, o.at, o.at + o.width))} className={o.type === 'window' ? 'glass' : 'doorway'} />
         )))}
-        {walls.flatMap((w) => w.openings.filter((o) => o.placeSource === 'estimated').map((o) => (
-          <path key={`g${o.id}`} d={d(wallQuad(w, o.at, o.at + o.width))} className="guess" fill="none" />
-        )))}
         {walls.flatMap((w) => w.openings.filter((o) => o.type === 'window').map((o) => (
           <path key={o.id} d={`M${wallPoint(w, o.at)}L${wallPoint(w, o.at + o.width)}`} className="glass-line" />
         )))}
+        {walls.flatMap((w) => w.openings.map((o) => <GuessMark key={`g${o.id}`} w={w} o={o} />))}
         {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="mist" />)}
         {(room ? [room] : shapes).map((s) => {
           const { min, max } = s.bounds

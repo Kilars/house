@@ -17,7 +17,7 @@ function DoorSymbol({ w, o }: { w: Wall; o: Opening }) {
   const latch = wallPoint(w, latchAt, face)
   const cross = (open[0] - hinge[0]) * (latch[1] - hinge[1]) - (open[1] - hinge[1]) * (latch[0] - hinge[0])
   return (
-    <g className={o.placeSource === 'estimated' ? 'door guess' : 'door'}>
+    <g className="door">
       <path d={d(wallQuad(w, o.at, o.at + o.width))} className="opening" />
       {o.leaf !== false && (
         <>
@@ -33,7 +33,7 @@ function WindowSymbol({ w, o }: { w: Wall; o: Opening }) {
   const end = o.at + o.width
   const panes = o.width > 1200 ? 3 : 1
   return (
-    <g className={o.placeSource === 'estimated' ? 'window guess' : 'window'}>
+    <g className="window">
       <path d={d(wallQuad(w, o.at, end))} className="opening" />
       <path d={d(wallQuad(w, o.at, end))} className="frame" />
       <path d={`M${wallPoint(w, o.at)}L${wallPoint(w, end)}`} className="frame" />
@@ -44,6 +44,13 @@ function WindowSymbol({ w, o }: { w: Wall; o: Opening }) {
   )
 }
 
+/** An asterisk on an opening whose placement is estimated: '*' means estimated in the plans. */
+export function GuessMark({ w, o }: { w: Wall; o: Opening }) {
+  if (o.placeSource !== 'estimated') return null
+  const [x, y] = wallPoint(w, o.at + o.width / 2)
+  return <text className="guess-mark" x={x} y={y} fontSize={440} dy={160}>*</text>
+}
+
 function Dimension({ a, b, label, size, estimated }: { a: Pt; b: Pt; label: string; size: number; estimated?: boolean }) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1])
   const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
@@ -52,10 +59,10 @@ function Dimension({ a, b, label, size, estimated }: { a: Pt; b: Pt; label: stri
   if (angle > 89) angle -= 180
   if (angle < -91) angle += 180
   const mark = (p: Pt) => `M${p[0] - (ux + uy) * tick * 0.6} ${p[1] - (uy - ux) * tick * 0.6}L${p[0] + (ux + uy) * tick * 0.6} ${p[1] + (uy - ux) * tick * 0.6}`
-  const text = estimated ? `ca. ${label}` : label
+  const text = estimated ? `${label}*` : label
   const fits = len > text.length * size * 0.6
   return (
-    <g className={estimated ? 'dim estimated' : 'dim'}>
+    <g className="dim">
       <path d={`M${a}L${b}${mark(a)}${mark(b)}`} />
       {fits && (
         <text transform={`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${angle})`} fontSize={size} dy={-size * 0.35}>
@@ -190,7 +197,7 @@ function RoomLabel({ s, big }: { s: RoomShape; big: boolean }) {
   )
 }
 
-/** Porch and terrace, cut off at the edge of the drawing. Estimated, so dashed. */
+/** Porch and terrace, cut off at the edge of the drawing. Estimated, so marked '*'. */
 function OutsidePlan({ h }: { h: House }) {
   const { porch, terrace } = h.exterior
   const [t, front] = [h.outerWall, h.inner.y + h.outerWall]
@@ -198,8 +205,8 @@ function OutsidePlan({ h }: { h: House }) {
     <g className="outside">
       <path d={`M${porch.x[0]} ${-t}V-900M${porch.x[1]} ${-t}V-900`} />
       <path d={`M${terrace.x[0]} ${front}V${front + 850}M${terrace.x[1]} ${front}V${front + 850}`} />
-      <text x={porch.x[1] - 420} y={-450} fontSize={150}>Bislag</text>
-      <text x={terrace.x[0] + 700} y={front + 500} fontSize={150}>Terrasse</text>
+      <text x={porch.x[1] - 420} y={-450} fontSize={150}>Bislag*</text>
+      <text x={terrace.x[0] + 700} y={front + 500} fontSize={150}>Terrasse*</text>
     </g>
   )
 }
@@ -263,6 +270,7 @@ export function Plan(props: {
         <path className="walls" d={solidArea(h, storey).flat().map((r) => d(r as Pt[])).join('')} fillRule="evenodd" />
         {walls.flatMap((w) => w.openings.map((o) =>
           o.type === 'door' ? <DoorSymbol key={o.id} w={w} o={o} /> : <WindowSymbol key={o.id} w={w} o={o} />))}
+        {walls.flatMap((w) => w.openings.map((o) => <GuessMark key={`g${o.id}`} w={w} o={o} />))}
         {layer(!room || !interior, (room ? [room] : shapes).map((s) => <RoomLabel key={s.room.id} s={s} big={!!room} />))}
         {room
           ? <RoomDimensions h={h} s={room} />
