@@ -48,7 +48,7 @@ function RoomFacts({ s }: { s: RoomShape }) {
         ))}
       </ul>
       <p className="note">
-        Romstørrelse, takhøyde og bredder uten «ca.» er målt med laser. Plasseringen av dører og vinduer, og høyden på dem, er anslått fra video.
+        Romstørrelse, takhøyde, bredder og plassering av dører og vinduer er målt. Det som er merket «ca.» eller stiplet, er anslått.
       </p>
     </section>
   )
@@ -120,7 +120,7 @@ export function App() {
             />
             {!room && (
               <p className="legend">
-                <span><i className="dash" /> Stiplet: plassering anslått fra video</span>
+                <span><i className="dash" /> Stiplet: plassering anslått</span>
                 <span>Mål er innvendige · veggtykkelse antatt</span>
               </p>
             )}
