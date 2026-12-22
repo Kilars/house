@@ -9,7 +9,7 @@ import { groundAt } from './terrain'
 /** Assumed thickness of the upper floor, and the roof build-up above the ceiling (as in the 3D model). */
 export const UPPER_FLOOR = 240
 /** Basement: only its height is known. */
-export const BASEMENT_HEIGHT = 1720
+export const BASEMENT_HEIGHT = 1850 // the one basement value measured (185 cm, round 2)
 
 export interface Band { y0: number; y1: number; z0: number; z1: number }
 

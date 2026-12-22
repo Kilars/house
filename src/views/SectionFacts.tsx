@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { m } from '../format'
-import { UPPER_FLOOR, section } from '../geometry/section'
+import { BASEMENT_HEIGHT, UPPER_FLOOR, section } from '../geometry/section'
 import type { House } from '../house/types'
 
 /** Side panel for the section: heights, and what is measured and what is not. */
@@ -20,9 +20,9 @@ export function SectionFacts({ house: h }: { house: House }) {
         <div><dt>Takfot over terreng</dt><dd className="est">ca. {m(s.levels.eave + ground)}</dd></div>
       </dl>
       <p className="note">
-        Takhøyder, trinnhøyder og avstanden mellom etasjene er målt. Etasjeskiller ({m(UPPER_FLOOR)}), tak, kjeller, terreng,
-        bislag og terrasse er anslått. Fri høyde over trappen regnes fra kanten av trappeåpningen, som ikke er målt. Er den
-        så lav, er det verdt å måle.
+        Takhøyder, trinnhøyder, trappeåpningen og avstanden mellom etasjene er målt. Kjelleren er målt til {m(BASEMENT_HEIGHT)} høy.
+        Etasjeskiller ({m(UPPER_FLOOR)}), tak, terreng, bislag og terrasse er anslått. Fri høyde over trappen regnes fra kanten
+        av trappeåpningen. Er den så lav, er det verdt å sjekke på stedet.
       </p>
     </section>
   )

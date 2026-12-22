@@ -156,7 +156,7 @@ export function App() {
           ))}
         </nav>
         <p className="note">
-          Kjeller og loft er ikke oppmålt. Kjelleren er omtrent 172 cm høy. Utvendige mål, tak, terrasse og bislag er anslått fra video.
+          Kjeller og loft er ikke oppmålt. Kjelleren er 185 cm høy. Dører og vinduer er målt, unntatt de stiplede. Utvendige mål, tak, terrasse og bislag er anslått fra video.
         </p>
       </aside>
     </div>

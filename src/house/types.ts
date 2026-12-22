@@ -19,6 +19,8 @@ export interface Opening {
   height: number
   widthSource: Source
   placeSource: Source
+  /** Height and sill. Measured unless marked. */
+  heightSource?: Source
   /** Doors: which end of the opening the hinge is at, and which side of the wall it opens to. */
   hinge?: 'start' | 'end'
   swing?: 1 | -1

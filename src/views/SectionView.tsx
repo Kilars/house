@@ -62,7 +62,7 @@ export function SectionView({ house: h }: { house: House }) {
       {/* Basement: only its height is known. */}
       <path d={box(s.basement)} className="basement" />
       <text x={(s.basement.y0 + s.basement.y1) / 2} y={-(s.basement.z0 + s.basement.z1) / 2 + 60} fontSize={240} className="soft">
-        Kjeller · ikke oppmålt · ca. {m(BASEMENT_HEIGHT)} høy
+        Kjeller · bare høyden er målt · {m(BASEMENT_HEIGHT)}
       </text>
       {/* Foundation walls down to the basement floor. */}
       {[[-t, 0], [inner.y, front]].map(([a, b]) => (

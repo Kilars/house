@@ -4,7 +4,7 @@ import { areaOf, findRooms, rect, solidArea } from '../src/geometry/rooms'
 import { totalRise, treads } from '../src/geometry/stairs'
 import { doorSweep, topProfile, wallLength } from '../src/geometry/walls'
 import { house } from '../src/house'
-import { measuredDoors, measuredRooms, measuredStep8ToCeiling } from '../src/house/measured'
+import { measuredDoors, measuredOpenings, measuredRooms, measuredStep8ToCeiling, measuredWallD7D11 } from '../src/house/measured'
 
 const TOLERANCE = 20 // mm
 const shapes = [...findRooms(house, '1'), ...findRooms(house, '2')]
@@ -43,6 +43,26 @@ describe('openings', () => {
       return z0 + ((z1 - z0) * (s - s0)) / (s1 - s0)
     }
     for (const s of [o.at, o.at + o.width]) expect(heightAt(s)).toBeGreaterThan(o.sill + o.height)
+  })
+})
+
+describe('opening placement (round 2)', () => {
+  const byId = new Map(house.walls.flatMap((w) => w.openings.map((o) => [o.id, { w, o }] as const)))
+  const start = (id: string) => {
+    const { w, o } = byId.get(id)!
+    const axis = w.a[0] === w.b[0] ? 1 : 0
+    return Math.min(w.a[axis], w.b[axis]) + o.at
+  }
+  it.each(Object.entries(measuredOpenings))('%s sits where it was measured', (id, m) => {
+    const { o } = byId.get(id)!
+    expect(Math.abs(start(id) - m.start)).toBeLessThanOrEqual(TOLERANCE)
+    expect(o.placeSource).toBe('measured')
+    if (m.height) expect(Math.abs(o.height - m.height)).toBeLessThanOrEqual(TOLERANCE)
+    if (m.sill !== undefined) expect(Math.abs(o.sill - m.sill)).toBeLessThanOrEqual(TOLERANCE)
+  })
+  it('leaves the measured wall between D7 and D11', () => {
+    const gap = start('D11') - (start('D7') + byId.get('D7')!.o.width)
+    expect(Math.abs(gap - measuredWallD7D11)).toBeLessThanOrEqual(TOLERANCE)
   })
 })
 
