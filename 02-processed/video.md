@@ -26,5 +26,5 @@ A walk from the outbuilding past the large tree, across the gravel in front of t
 - The clear rise starts beyond the gravel: a bank with a young tree climbs towards the outbuilding.
 - South of the house the lawn climbs gently towards the hedge; beyond it the fields rise further (outside the model).
 - The path along the wall is wet and holds puddles, so water gathers by the house.
-The model's `site.rise` follows this: about 12 cm across the first 6 m of gravel, then about 0.9 m up the bank; about 45 cm up to the south hedge.
+The model's `site.rise` follows this: about 12 cm across the first 6 m of gravel, then about 0.9 m up a long, soft bank (6.5 m) to an even top; about 45 cm up to the south hedge. Where two sides rise together, the higher one counts most, so the corner by the tree does not pile up.
 

@@ -21,9 +21,12 @@ export function groundAt(h: House, x: number, y: number): number {
   const away = smooth((near - site.flat) / 2500)
   if (away === 0) return e.ground
   const side = (d: number, ramps: Ramp[]) => ramps.reduce((sum, r) => sum + r.rise * smooth((d - r.from) / r.over), 0)
+  // Where two sides rise together (a corner), take the higher and only a little of the other,
+  // so the top stays even instead of piling up.
+  const blend = (a: number, b: number) => Math.max(a, b) + 0.25 * Math.min(a, b)
   const lift =
-    side(-t - y, site.rise.east) + side(y - front, site.rise.west) +
-    side(-t - x, site.rise.north) + side(x - inner.x - t, site.rise.south) -
+    blend(side(-t - y, site.rise.east) + side(y - front, site.rise.west),
+      side(-t - x, site.rise.north) + side(x - inner.x - t, site.rise.south)) -
     (site.tilt * (y - inner.y / 2)) / 1000
   return e.ground + away * lift
 }

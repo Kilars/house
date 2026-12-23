@@ -222,7 +222,7 @@ export const asIs: House = {
     // gently towards the house; the clear rise starts beyond the gravel, up the bank with the young
     // tree towards the outbuilding. South: the lawn climbs gently towards the hedge. North and west about level.
     rise: {
-      east: [{ rise: 120, from: 0, over: 6000 }, { rise: 900, from: 6000, over: 3500 }],
+      east: [{ rise: 120, from: 0, over: 6000 }, { rise: 900, from: 5500, over: 6500 }],
       south: [{ rise: 450, from: 1500, over: 9000 }],
       north: [],
       west: [],
