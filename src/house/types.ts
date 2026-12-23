@@ -73,6 +73,8 @@ export interface Room {
   seed: Pt
   height: number
   slopes: Slope[]
+  /** Where its name goes on the plans, when the middle is taken (stairs, a corner). */
+  label?: Pt
   floor: 'laminate' | 'tile' | 'pine' | 'bath' | 'dark'
 }
 
@@ -130,9 +132,32 @@ export interface House {
   stairs: Stairs
   /** Clear height of the basement, and what a variant does to reach it. */
   basement: { height: number; change?: string }
+  /** Proposals: the part built on to the south, from the inside face of the old gable to the new one. */
+  extension?: Extension
+  /** Proposals: a new stair down to the basement, drawn on the ground-floor plan. */
+  basementStair?: BasementStair
   /** Trees and shrubs around the house, standing on the ground. */
   garden: Plant[]
   site: Site
+}
+
+export interface Extension {
+  /** Inside faces of the old and the new gable (plan x). */
+  from: number
+  to: number
+  /** Storeys it has. Without '2' its roof is a terrace and the old upper gable stays an outer wall. */
+  storeys: StoreyId[]
+}
+
+export interface BasementStair {
+  /** Footprint, plan mm. */
+  outline: Pt[]
+  /** Unit vector pointing down the stair. */
+  down: Pt
+  steps: number
+  /** Outdoors, in a pit beside the house; otherwise inside, under the main stair. */
+  outside: boolean
+  label: string
 }
 
 /** The ground around the house. Heights are added to `exterior.ground`, in mm. */
@@ -164,6 +189,8 @@ export interface Stairs {
   outer: Pt[]
   inner: Pt[]
   hatch: Pt[]
+  /** Railings around the opening upstairs, as polylines. */
+  rail?: Pt[][]
   /** Sloped ceiling under the edge of the opening: measured clearance down to the step below, at its top and bottom end. */
   soffit?: { top: number; bottom: number }
 }

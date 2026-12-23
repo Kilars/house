@@ -1,4 +1,4 @@
-import type { House, Opening, Pt, Wall } from '../house/types'
+import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 export const wallLength = (w: Wall) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])
 
@@ -28,6 +28,12 @@ export function doorSweep(w: Wall, o: Opening): Pt[] {
   const arc = Array.from({ length: 10 }, (_, i) => (i * Math.PI) / 18).map((a) =>
     wallPoint(w, hinge + towards * o.width * Math.cos(a), swing * (w.thickness / 2 + o.width * Math.sin(a))))
   return [wallPoint(w, hinge, (swing * w.thickness) / 2), ...arc]
+}
+
+/** Inside length of a storey along x: a one-storey extension stops the upper floor at the old gable. */
+export function storeyLength(h: House, storey: StoreyId): number {
+  const e = h.extension
+  return e && !e.storeys.includes(storey) ? e.from : h.inner.x
 }
 
 /** Height of the upper floor's ceiling at a given y, from the shared roof slopes. */

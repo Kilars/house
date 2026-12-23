@@ -155,6 +155,15 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 
 /* Legend under the plan. */
 .legend { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 4px 10px; border-radius: 4px; background: rgb(244 243 238 / 88%); font-size: 0.85rem; color: var(--soft); pointer-events: none; }
+.plan .ext path { fill: #5fae55; fill-opacity: 0.16; stroke: #3d8a37; stroke-width: 45; stroke-dasharray: none; }
+.plan .ext.terrace path { fill-opacity: 0.28; }
+.plan .ext text { fill: #2f7a2b; font-weight: 700; letter-spacing: 0.08em; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 40; }
+.plan .cellar path { fill: none; stroke: #4c5a5e; stroke-width: 22; }
+.plan .cellar > path:first-child { fill: #dfe3e2; fill-opacity: 0.7; stroke-width: 30; }
+.plan .cellar.under > path:first-child { fill: none; stroke-dasharray: 90 70; }
+.plan .cellar .run { stroke-width: 26; }
+.plan .cellar text { fill: #3c474a; font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 35; }
+.legend .new { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; border: 2px solid #3d8a37; background: rgb(95 174 85 / 22%); }
 .legend .star { color: #b0412e; font-weight: 700; }
 .plan text.beam-mark { fill: #7c3a30; font-weight: 650; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
 .legend .beam { color: #7c3a30; font-weight: 650; }

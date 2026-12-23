@@ -2,7 +2,7 @@ import clip, { type Polygon } from 'polygon-clipping'
 import { m, m2 } from '../format'
 import { headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
-import { wallPoint, wallQuad } from '../geometry/walls'
+import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 // A plan as plain lines, arcs and text in plan mm (x right = south, y down = west), so the DXF
@@ -10,7 +10,7 @@ import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 export type Layer =
   | 'VEGG' | 'DOR' | 'DOR_ANSLATT' | 'VINDU' | 'VINDU_ANSLATT' | 'TRAPP'
-  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE'
+  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE' | 'TILBYGG' | 'KJELLERTRAPP'
 
 export type Prim =
   | { kind: 'poly'; layer: Layer; pts: Pt[]; closed: boolean; dashed?: boolean }
@@ -38,6 +38,8 @@ export const LAYER_NAMES: Record<Layer, string> = {
   TEKST: 'Romnavn og areal',
   UTVENDIG_ANSLATT: 'Bislag og terrasse, anslått',
   BJELKE: 'Ny åpning i bærende vegg, krever bjelke',
+  TILBYGG: 'Tilbygg (forslag)',
+  KJELLERTRAPP: 'Ny kjellertrapp (stiplet: under hovedtrappa)',
 }
 
 /** Where a room's label sits when the middle of its bounds is taken by stairs, a corner or a tub. */
@@ -130,7 +132,7 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
       prims.push({ kind: 'poly', layer: 'SKRATAK', pts: [[x0, y(low)], [x1, y(low)]], closed: false, dashed: true })
       if (s.area > 6) prims.push({ kind: 'text', layer: 'SKRATAK', at: [(x0 + x1) / 2, y(low / 2)], size: 90, text: 'under 1,9 m' })
     }
-    const [x, y] = LABEL_AT[s.room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
+    const [x, y] = s.room.label ?? LABEL_AT[s.room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
     const size = s.bounds.width < 2500 ? 140 : 190
     prims.push(
       { kind: 'text', layer: 'TEKST', at: [x, y - size * 0.9], size, text: s.room.name, bold: true },
@@ -140,9 +142,30 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
   }
 
   prims.push(
-    ...dimension([0, -1000], [h.inner.x, -1000], `${h.inner.x} innvendig`, 170),
+    ...dimension([0, -1000], [storeyLength(h, storey), -1000], `${storeyLength(h, storey)} innvendig`, 170),
     ...dimension([-800, h.inner.y], [-800, 0], `${h.inner.y} innvendig`, 170),
   )
+
+  const ext = h.extension
+  if (ext) {
+    const t = h.outerWall
+    const built = ext.storeys.includes(storey)
+    const [x0, x1, y0, y1] = [ext.from + t, ext.to + t, -t, h.inner.y + t]
+    prims.push(
+      { kind: 'poly', layer: 'TILBYGG', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true },
+      { kind: 'text', layer: 'TILBYGG', at: [(x0 + x1) / 2, built ? y0 - 300 : (y0 + y1) / 2], size: 200, text: built ? 'TILBYGG' : 'TAKTERRASSE', bold: true },
+    )
+  }
+  const cellar = h.basementStair
+  if (cellar && storey === '1') {
+    const xs = cellar.outline.map((p) => p[0])
+    const ys = cellar.outline.map((p) => p[1])
+    prims.push({ kind: 'poly', layer: 'KJELLERTRAPP', pts: cellar.outline, closed: true, dashed: !cellar.outside })
+    const at: Pt = cellar.outside
+      ? [(Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...ys) + 350]
+      : [(Math.min(...xs) + Math.max(...xs)) / 2, Math.max(...ys) + 400]
+    prims.push({ kind: 'text', layer: 'KJELLERTRAPP', at, size: 140, text: cellar.label })
+  }
 
   if (storey === '1') {
     const { porch, terrace } = h.exterior

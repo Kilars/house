@@ -180,6 +180,7 @@ export function App() {
             />
             {!room && (
               <p className="legend">
+                {variant && <span><i className="new" />tilbygg</span>}
                 {variant && <span><b className="beam">bjelke</b> ny åpning i bærende vegg</span>}
                 <span><b className="star">*</b> anslått, ikke målt</span>
                 <span>Mål er innvendige · veggtykkelse antatt</span>

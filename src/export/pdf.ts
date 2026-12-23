@@ -25,6 +25,8 @@ const STYLE: Record<Layer, { rgb: [number, number, number]; width: number }> = {
   TEKST: { rgb: INK, width: 0.2 },
   UTVENDIG_ANSLATT: { rgb: GUESS, width: 0.2 },
   BJELKE: { rgb: [124, 58, 48], width: 0.2 },
+  TILBYGG: { rgb: [61, 138, 55], width: 0.5 },
+  KJELLERTRAPP: { rgb: [76, 90, 94], width: 0.25 },
 }
 
 function page(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
@@ -33,6 +35,15 @@ function page(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
   const ox = MARGIN + (areaW - dw) / 2
   const oy = MARGIN + (H - 2 * MARGIN - dh) / 2
   const P = (q: Pt): Pt => [ox + (q[0] - dr.min[0]) / SCALE, oy + (q[1] - dr.min[1]) / SCALE]
+
+  // The extension as a light green field under everything else.
+  for (const p of dr.prims) {
+    if (p.kind !== 'poly' || p.layer !== 'TILBYGG') continue
+    doc.setFillColor(222, 239, 218)
+    p.pts.forEach((q, i) => (i ? doc.lineTo(...P(q)) : doc.moveTo(...P(q))))
+    doc.close()
+    doc.fill()
+  }
 
   // Walls first, filled, all rings in one path so the even-odd rule leaves rooms empty.
   const walls = dr.prims.filter((p): p is Extract<Prim, { kind: 'poly' }> => p.kind === 'poly' && p.layer === 'VEGG')
@@ -135,6 +146,8 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
     ['SKRATAK', `- - ${LAYER_NAMES.SKRATAK}`],
     ['MAL', LAYER_NAMES.MAL],
     ...(dr.prims.some((p) => p.layer === 'BJELKE') ? [['BJELKE', `bjelke: ${LAYER_NAMES.BJELKE}`] as [Layer, string]] : []),
+    ...(dr.prims.some((p) => p.layer === 'TILBYGG') ? [['TILBYGG', `Grønt: ${LAYER_NAMES.TILBYGG}`] as [Layer, string]] : []),
+    ...(dr.prims.some((p) => p.layer === 'KJELLERTRAPP') ? [['KJELLERTRAPP', LAYER_NAMES.KJELLERTRAPP] as [Layer, string]] : []),
   ]
   for (const [layer, text] of legend) {
     doc.setTextColor(...STYLE[layer].rgb)

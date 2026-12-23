@@ -3,9 +3,9 @@
 import { m, m2 } from '../format'
 import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
-import { wallPoint, wallQuad } from '../geometry/walls'
+import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Pt, Room, StoreyId } from '../house/types'
-import { BeamMark, d, GuessMark, roomOpenings } from './Plan'
+import { BasementStairMark, BeamMark, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
 
 /** Floor finishes, as SVG patterns in mm. */
 function Patterns() {
@@ -39,6 +39,7 @@ function Patterns() {
       <filter id="lift" x="-20%" y="-20%" width="140%" height="140%">
         <feDropShadow dx={0} dy={25} stdDeviation={30} floodColor="#2f3a36" floodOpacity={0.25} />
       </filter>
+      <CellarArrow />
       <marker id="arrow" viewBox="0 0 10 10" refX={5} refY={5} markerWidth={4} markerHeight={4} orient="auto-start-reverse">
         <path d="M0 0L10 5L0 10Z" fill="#7d7464" />
       </marker>
@@ -214,7 +215,8 @@ export function PlanNice(props: {
     ? [room.bounds.min[0] - pad, room.bounds.min[1] - pad, room.bounds.width + 2 * pad, room.bounds.depth + 2 * pad]
     : storey === '1' ? [-700, -2500, h.inner.x + 1400, h.inner.y + 6300] : [-700, -800, h.inner.x + 1400, h.inner.y + 1600]
   const inside = (i: Item) => !room || contains(room.outline, [(i.min[0] + i.max[0]) / 2, (i.min[1] + i.max[1]) / 2])
-  const outer = d([[-t, -t], [h.inner.x + t, -t], [h.inner.x + t, h.inner.y + t], [-t, h.inner.y + t]])
+  const len = storeyLength(h, storey)
+  const outer = d([[-t, -t], [len + t, -t], [len + t, h.inner.y + t], [-t, h.inner.y + t]])
   return (
     <svg
       className={room ? 'plan nice focused' : 'plan nice'} viewBox={box.join(' ')} role="img"
@@ -236,7 +238,9 @@ export function PlanNice(props: {
       ))}
       <g pointerEvents="none">
         {shapes.map((s) => <LowCeiling key={s.room.id} s={s} label={!room || s === room} />)}
+        {!room && <ExtensionMark h={h} storey={storey} />}
         <Stairs h={h} storey={storey} />
+        {storey === '1' && <BasementStairMark h={h} />}
         {interior && h.items.filter((i) => i.storey === storey && inside(i)).map((i) => <Furniture key={i.id} i={i} label={!!room} />)}
         <path className="nice-walls" d={solidArea(h, storey).flat().map((r) => d(r as Pt[])).join('')} fillRule="evenodd" />
         {walls.flatMap((w) => w.openings.map((o) => (
@@ -250,7 +254,7 @@ export function PlanNice(props: {
         {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="mist" />)}
         {(room ? [room] : shapes).map((s) => {
           const { min, max } = s.bounds
-          const [x, y] = LABEL_AT[s.room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
+          const [x, y] = s.room.label ?? LABEL_AT[s.room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
           const small = s.bounds.width < 2500 || s.bounds.depth < 2000
           return (
             <Card

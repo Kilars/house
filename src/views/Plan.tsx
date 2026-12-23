@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cm, m2 } from '../format'
 import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
-import { wallPoint, wallQuad } from '../geometry/walls'
+import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 export const d = (pts: Pt[]) => `M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`
@@ -49,6 +49,56 @@ export function GuessMark({ w, o }: { w: Wall; o: Opening }) {
   if (o.placeSource !== 'estimated') return null
   const [x, y] = wallPoint(w, o.at + o.width / 2)
   return <text className="guess-mark" x={x} y={y} fontSize={440} dy={160}>*</text>
+}
+
+/** The extension in green: built rooms on the storeys it has, a roof terrace on the storey it hasn't. */
+export function ExtensionMark({ h, storey }: { h: House; storey: StoreyId }) {
+  const x = h.extension
+  if (!x) return null
+  const t = h.outerWall
+  const built = x.storeys.includes(storey)
+  const [x0, x1, y0, y1] = [x.from + t, x.to + t, -t, h.inner.y + t]
+  const label = built ? 'TILBYGG' : 'TAKTERRASSE'
+  return (
+    <g className={built ? 'ext' : 'ext terrace'}>
+      <path d={d([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])} />
+      <text x={(x0 + x1) / 2} y={built ? y0 - 260 : (y0 + y1) / 2} fontSize={built ? 200 : 260} dy={built ? 0 : 90}>{label}</text>
+    </g>
+  )
+}
+
+/** A new stair down to the basement. Inside it lies under the main stair, so only its outline shows. */
+export function BasementStairMark({ h }: { h: House }) {
+  const b = h.basementStair
+  if (!b) return null
+  const xs = b.outline.map((p) => p[0])
+  const ys = b.outline.map((p) => p[1])
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const [dx, dy] = b.down
+  const len = Math.abs(dx) * (x1 - x0) + Math.abs(dy) * (y1 - y0)
+  const c: Pt = [(x0 + x1) / 2, (y0 + y1) / 2]
+  const top: Pt = [c[0] - (dx * len) / 2, c[1] - (dy * len) / 2]
+  const at = (k: number): Pt => [top[0] + dx * k, top[1] + dy * k]
+  // Outside: the full flight with its treads, then a landing at the door. Inside: a short arrow at its top end.
+  const run = (len - 1000) / b.steps
+  const across = (p: Pt) => (dx ? `M${p[0]} ${y0}L${p[0]} ${y1}` : `M${x0} ${p[1]}L${x1} ${p[1]}`)
+  const label: Pt = b.outside ? [c[0], y1 + 330] : at(-420)
+  return (
+    <g className={b.outside ? 'cellar' : 'cellar under'}>
+      <path d={d(b.outline)} />
+      {b.outside && Array.from({ length: b.steps }, (_, i) => <path key={i} d={across(at((i + 1) * run))} />)}
+      <path className="run" d={`M${at(180)}L${at(b.outside ? len - 500 : 1300)}`} markerEnd="url(#cellar-arrow)" />
+      <text x={label[0]} y={label[1]} fontSize={150} dy={50}>{b.label}</text>
+    </g>
+  )
+}
+
+export function CellarArrow() {
+  return (
+    <marker id="cellar-arrow" viewBox="0 0 10 10" refX={5} refY={5} markerWidth={4} markerHeight={4} orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#4c5a5e" />
+    </marker>
+  )
 }
 
 /** 'bjelke' on a new opening in a load-bearing wall. */
@@ -194,7 +244,7 @@ function RoomLabel({ s, big }: { s: RoomShape; big: boolean }) {
   const size = big ? 170 : small ? 150 : 210
   // Rooms with stairs, a cut corner or a tub: the label sits over the free floor.
   const at: Record<string, Pt> = { 'gang-1': [4950, 1650], toalett: [5700, 560], 'gang-2': [4850, 2150], loftstue: [6400, 4600] }
-  const [x, y] = at[room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
+  const [x, y] = room.label ?? at[room.id] ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
   return (
     <g className="label" transform={`translate(${x} ${y})`}>
       <text fontSize={size} className="name">{room.name}</text>
@@ -260,6 +310,7 @@ export function Plan(props: {
       className={room ? 'plan focused' : 'plan'} viewBox={box.join(' ')} role="img"
       aria-label={room ? `Plantegning av ${room.room.name}` : `Plantegning av ${storey}. etasje`}
     >
+      <defs><CellarArrow /></defs>
       {shapes.map((s) => (
         <path
           key={s.room.id} d={[s.outline, ...s.holes].map(d).join('')} fillRule="evenodd"
@@ -270,7 +321,9 @@ export function Plan(props: {
       ))}
       <g pointerEvents="none">
         {shapes.filter((s) => !room || s === room).map((s) => <CeilingLines key={s.room.id} s={s} />)}
+        {!room && <ExtensionMark h={h} storey={storey} />}
         <Stairs h={h} storey={storey} />
+        {storey === '1' && <BasementStairMark h={h} />}
         {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="veil" />)}
         {!room && storey === '1' && <OutsidePlan h={h} />}
         {layer(interior, h.items.filter((i) => i.storey === storey && inside(i)).map((i) => <ItemSymbol key={i.id} i={i} label={!!room} />))}
@@ -284,7 +337,7 @@ export function Plan(props: {
           ? <RoomDimensions h={h} s={room} />
           : (
             <>
-              <Dimension a={[0, -1250]} b={[h.inner.x, -1250]} label={`${cm(h.inner.x)} innvendig`} size={190} />
+              <Dimension a={[0, -1250]} b={[storeyLength(h, storey), -1250]} label={`${cm(storeyLength(h, storey))} innvendig`} size={190} />
               <Dimension a={[-750, h.inner.y]} b={[-750, 0]} label={`${cm(h.inner.y)} innvendig`} size={190} />
               <ScaleBar x={0} y={h.inner.y + 1150} />
               <North x={h.inner.x - 300} y={h.inner.y + 1250} />

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { House, Pt, Wall } from '../house/types'
-import { ceilingAt, direction, elevation, wallLength } from './walls'
+import { ceilingAt, direction, elevation, storeyLength, wallLength } from './walls'
 
 // Plan (x, y) becomes world (x, z); height becomes world y. World units are metres.
 export const M = 0.001
@@ -57,7 +57,7 @@ export function claddingGeometry(h: House, w: Wall, base: number): THREE.BufferG
   const past = h.outerWall + 14
   const long = w.a[1] === w.b[1]
   const wrapped = outline.map(([s, z]): Pt => [
-    long && s === 0 && w.a[0] === 0 ? -past : long && s === len && w.b[0] === h.inner.x ? len + past : s, z,
+    long && s === 0 && w.a[0] === 0 ? -past : long && s === len && w.b[0] === storeyLength(h, w.storey) ? len + past : s, z,
   ])
   return new THREE.ShapeGeometry(shapeOf(wrapped, holes)).translate(0, 0, w.outside! * (w.thickness / 2 + 14) * M)
 }

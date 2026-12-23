@@ -30,8 +30,16 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
 - Every proposal has all the must-haves in `02-processed/wishes.md` (gentler stairs, higher and dry basement, extension south, bigger kitchen, bigger upstairs bathroom, stove in the spisestue removed). They differ in how.
 - The chimney stays: it serves the stove in the TV-stue.
 - New openings in old walls are marked `beam`. New things are `proposed`, never shown as measured.
-- A: stairs with a landing in today's bathroom, new bathroom in the extension, kitchen opened to the spisestue, basement dug down.
-- B: straight stairs and the kitchen in a deeper extension, new side door, house lifted.
+- Second round (owner feedback, see `02-processed/wishes.md`): the proposals are one integrated plan, not one wish each. Shared core:
+  the front door stays and a straight stair (14 × 187, going 250) starts 1.6 m inside it, running through the TV-stue wall up into
+  the loftstue; kitchen and downstairs bath stay where their pipes are; the upstairs bath is the toilet plus the office over the
+  downstairs bath; the extension holds only dry rooms. Ideas and sources in `02-processed/inspiration.md`.
+- A: two-storey extension 3.0 m, basement dug down, stair to the basement inside under the main stair.
+- B: one-storey extension 3.6 m with a roof terrace, house lifted, basement door outdoors on the garden side.
+- `House.extension` marks the new part (green on the plans and the 3D cladding, layer TILBYGG in the exports);
+  without storey 2 the upper floor and the roof stop at the old gable. `House.basementStair` draws the new way down.
+- Rejected for the stair: in today's bath (cut off from the entrance, and moves a bath); in the extension (far from the
+  front door); an L or U in the hall (blocks the doors to the stue and the loftstue, or arrives under the slope).
 - Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases

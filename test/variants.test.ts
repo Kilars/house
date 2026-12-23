@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { drawings, exportInfo } from '../src/export'
 import { toDxf } from '../src/export/dxf'
-import { findRooms } from '../src/geometry/rooms'
+import { contains, findRooms } from '../src/geometry/rooms'
 import { section } from '../src/geometry/section'
 import { asIs } from '../src/house/asis'
 import { VARIANTS } from '../src/house/variants'
@@ -45,6 +45,32 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     for (const w of h.walls.filter((x) => old.has(x.id) && !x.outside)) {
       for (const o of w.openings.filter((x) => !was.has(x.id) || x.placeSource === 'proposed')) expect(o.beam, `${w.id} ${o.id}`).toBe(true)
     }
+  })
+
+  it('starts the stairs in the entrance hall, a step or two from the front door', () => {
+    const hall = findRooms(h, '1').find((s) => s.room.id === 'gang-1')!
+    const foot: [number, number] = [(h.stairs.inner[0][0] + h.stairs.outer[0][0]) / 2, h.stairs.inner[0][1] + 100]
+    expect(contains(hall.outline, foot)).toBe(true)
+    const front = h.walls.find((w) => w.id === 'w1-east')!.openings.find((o) => o.id === 'D3')!
+    expect(front.placeSource).toBe('measured')
+  })
+
+  it('keeps the kitchen and the bathroom where their pipes are, and stacks the upstairs bath over it', () => {
+    for (const id of ['kjokken', 'bad']) {
+      const was = findRooms(asIs, '1').find((s) => s.room.id === id)!
+      const now = findRooms(h, '1').find((s) => s.room.id === id)!
+      expect(now.bounds, id).toEqual(was.bounds)
+    }
+    const bath = findRooms(h, '1').find((s) => s.room.id === 'bad')!
+    const upper = findRooms(h, '2').find((s) => s.room.name === 'Bad 2. etg')!
+    expect(contains(bath.outline, upper.room.seed)).toBe(true)
+    // The old toilet is part of the bathroom, not left as it was.
+    expect(h.rooms.find((r) => r.id === 'toalett')?.name).toMatch(/^Bad/)
+  })
+
+  it('has a new way into the basement and marks the extension', () => {
+    expect(h.basementStair).toBeDefined()
+    expect(h.extension?.to).toBe(h.inner.x)
   })
 
   it('exports', () => {

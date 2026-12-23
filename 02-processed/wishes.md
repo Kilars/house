@@ -24,6 +24,16 @@ Not ranked yet:
 Not one wish per variant set against each other: every variant has all the must-haves, and the
 variants differ in how they solve them. The stairs may stay near today's place or move.
 
+## Owner feedback on the first proposals (2026-12-23)
+
+The first A and B took each wish too literally. Wanted instead: one integrated plan.
+- The entrance must be the centre of the house, with the stair connected to it (A had a separate stair room).
+- Don't move the kitchen and bathroom that work today: building new wet rooms costs a lot.
+- The old upstairs toilet should become part of a bigger bathroom, not stay as it is (B kept it).
+- The hall must work as a whole.
+- The basement needs a new entrance, from inside or outside, drawn on the plan.
+- Mark the extension (green) so it is easy to see.
+
 ## Constraints
 
 - **All walls are load-bearing** (the owner's assumption, not checked by an engineer). A variant that

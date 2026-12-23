@@ -8,6 +8,8 @@ import {
   acrossHouse, alongHouse, claddingGeometry, floorPlane, gableSection, M, roofLines, slab, slopePlane, wallGeometry, wallMatrix,
 } from '../geometry/solids3d'
 import { treads } from '../geometry/stairs'
+import { storeyLength } from '../geometry/walls'
+import clip from 'polygon-clipping'
 import type { House, Item, Opening, Plant, Pt, StoreyId, Wall } from '../house/types'
 import { plantShape, random } from './plants'
 import { groundAt } from '../geometry/terrain'
@@ -17,6 +19,8 @@ const FLOOR: Record<string, string> = {
   laminate: '#cfa877', tile: '#4d5254', pine: '#d9ab6c', bath: '#d8d4cc', dark: '#6b4535',
 }
 const TRIM = '#a59b8d'
+/** Tint for the extension: the same green as on the plans. */
+const NEW = '#a9d39b'
 const CONCRETE = '#a8a59b'
 const ROOF_THICKNESS = 160
 
@@ -82,11 +86,18 @@ function DoorModel({ o, w }: { o: Opening; w: Wall }) {
       rotation-y={-swing * towards * angle}
     >
       <Box min={[Math.min(0, towards * o.width), 5, -20]} max={[Math.max(0, towards * o.width), o.height - 10, 20]} color={color} />
-      {o.id === 'D-terrasse' && (
+      {w.outside && o.id !== 'D3' && (
         <Box min={[towards === 1 ? 150 : 150 - o.width, 950, -24]} max={[towards === 1 ? o.width - 150 : -150, o.height - 180, 24]} color="#6f8792" />
       )}
     </group>
   )
+}
+
+/** Outer walls of the extension get green-tinted cladding, so the new part stands out. */
+const isNew = (h: House, w: Wall) => {
+  const x = h.extension
+  const oldGable = w.a[0] === w.b[0] && w.a[0] === (x?.from ?? 0) + h.outerWall / 2
+  return !!x && !oldGable && Math.min(w.a[0], w.b[0]) >= x.from - 1
 }
 
 function WallModel({ h, w, floor, base }: { h: House; w: Wall; floor: number; base: number }) {
@@ -102,7 +113,7 @@ function WallModel({ h, w, floor, base }: { h: House; w: Wall; floor: number; ba
       </mesh>
       {skin && (
         <mesh geometry={skin} receiveShadow>
-          <meshStandardMaterial map={boards} roughness={0.9} side={THREE.DoubleSide} />
+          <meshStandardMaterial map={boards} color={isNew(h, w) ? NEW : '#ffffff'} roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
       )}
       {w.openings.map((o) => (o.type === 'window' ? <WindowModel key={o.id} o={o} w={w} /> : <DoorModel key={o.id} o={o} w={w} />))}
@@ -173,7 +184,11 @@ function StairsModel({ h }: { h: House }) {
 /** White railing around the stair opening upstairs. */
 function HatchRail({ h }: { h: House }) {
   const f = h.exterior.upperFloor
-  const inner: Pt[] = [[5280, 1830], [5280, 2260]]
+  return <>{(h.stairs.rail ?? []).map((line, n) => <Rail key={n} line={line} f={f} />)}</>
+}
+
+/** Handrail, mid rail and posts along a polyline at floor height f. */
+function Rail({ line: inner, f }: { line: Pt[]; f: number }) {
   return (
     <>
       {inner.slice(1).map((b, i) => {
@@ -192,9 +207,45 @@ function HatchRail({ h }: { h: House }) {
   )
 }
 
+/** Railing round the flat roof of a one-storey extension, with a deck on it. */
+function RoofTerrace({ h }: { h: House }) {
+  const x = h.extension
+  if (!x || x.storeys.includes('2')) return null
+  const f = h.exterior.upperFloor
+  const t = h.outerWall
+  const [x0, x1, y0, y1] = [x.from + t, x.to + t - 40, -t + 40, h.inner.y + t - 40]
+  return (
+    <>
+      <Box min={[x0, f - 4, y0]} max={[x1, f + 40, y1]} color="#8f7466" />
+      <Rail line={[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]} f={f + 40} />
+    </>
+  )
+}
+
+/** Outdoor stair down to the basement: an open pit with steps, edged by a railing. */
+function CellarPit({ h }: { h: House }) {
+  const b = h.basementStair
+  if (!b?.outside) return null
+  const g = h.exterior.ground
+  const xs = b.outline.map((p) => p[0])
+  const ys = b.outline.map((p) => p[1])
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  // The ground covers anything below it, so the pit is drawn as a dark opening with the treads as light bands.
+  const run = (x1 - x0 - 1000) / b.steps
+  return (
+    <>
+      <Box min={[x0, g + 2, y0]} max={[x1, g + 6, y1]} color="#30383a" />
+      {Array.from({ length: b.steps }, (_, i) => (
+        <Box key={i} min={[x0 + i * run + 20, g + 6, y0 + 80]} max={[x0 + (i + 1) * run - 20, g + 9, y1 - 80]} color={i % 2 ? '#7e8486' : '#9a9fa1'} />
+      ))}
+      <Rail line={[[x1, y1], [x0, y1], [x0, y0]]} f={g} />
+    </>
+  )
+}
+
 function Roof({ h }: { h: House }) {
   const e = h.exterior
-  const [X, Y, t] = [h.inner.x, h.inner.y, h.outerWall]
+  const [X, Y, t] = [storeyLength(h, '2'), h.inner.y, h.outerWall]
   const parts = useMemo(() => {
     const r = roofLines(h)
     const eastEave = -t - e.eaves
@@ -306,8 +357,11 @@ function Outside({ h }: { h: House }) {
   const balusters = Array.from({ length: Math.floor((tx1 - 1600 - cx) / 130) }, (_, i) => cx + 100 + i * 130)
   const cellar: { min: Vec; max: Vec }[] = [
     { min: [-t - 12, g + 170, 2100], max: [-t + 40, g + 430, 2800] },
-    { min: [inner.x + t - 40, g + 170, 1500], max: [inner.x + t + 12, g + 430, 2200] },
-    { min: [inner.x + t - 40, g + 170, 5100], max: [inner.x + t + 12, g + 430, 5800] },
+    // The south gable's basement windows end up inside an extension.
+    ...(h.extension ? [] : [
+      { min: [inner.x + t - 40, g + 170, 1500] as Vec, max: [inner.x + t + 12, g + 430, 2200] as Vec },
+      { min: [inner.x + t - 40, g + 170, 5100] as Vec, max: [inner.x + t + 12, g + 430, 5800] as Vec },
+    ]),
     { min: [1900, g + 170, front - 40], max: [2450, g + 430, front + 12] },
     { min: [6900, g + 170, front - 40], max: [7600, g + 430, front + 12] },
   ]
@@ -316,6 +370,7 @@ function Outside({ h }: { h: House }) {
       <Box min={[-t + 30, g - 200, -t + 30]} max={[inner.x + t - 30, e.claddingBottom, front - 30]} color={CONCRETE} />
       <Box min={[-t + 2, e.claddingBottom, -t + 2]} max={[inner.x + t - 2, -4, front - 2]} color={WHITE} />
       {cellar.map((c, i) => <Box key={i} min={c.min} max={c.max} color="#3a4244" />)}
+      <CellarPit h={h} />
 
       <Solid geometry={porch.base} color="#b5b2aa" />
       {[1, 2].map((n) => {
@@ -600,10 +655,15 @@ export default function House3D(props: {
   const outer = rect([-h.outerWall, -h.outerWall], [h.inner.x + h.outerWall, h.inner.y + h.outerWall])
   const hatch = h.stairs.hatch
   const upperSlab = useMemo(() => slab(outer, up - 240, up - 4, [hatch]), [h])
+  // Upstairs floors stop at the stair opening, whichever rooms it crosses.
   const floors = useMemo(
-    () => shapes.map((s) => ({
-      s, geometry: floorPlane(s.outline, level(s.room.storey) + 4, s.room.id === 'gang-2' ? [...s.holes, inset(hatch)] : s.holes),
-    })),
+    () => shapes.flatMap((s) => {
+      const z = level(s.room.storey) + 4
+      if (s.room.storey === '1') return [{ s, key: s.room.id, geometry: floorPlane(s.outline, z, s.holes) }]
+      return clip.difference([s.outline, ...s.holes], [inset(hatch)]).map((poly, i) => ({
+        s, key: `${s.room.id}-${i}`, geometry: floorPlane(poly[0] as Pt[], z, poly.slice(1) as Pt[][]),
+      }))
+    }),
     [h, shapes],
   )
   const hoveredRoom = shapes.find((s) => s.room.id === hovered)
@@ -642,8 +702,8 @@ export default function House3D(props: {
         {h.walls.filter((w) => visible(w.storey)).map((w) => (
           <WallModel key={w.id} h={h} w={w} floor={level(w.storey)} base={w.storey === '1' ? e.claddingBottom : -240} />
         ))}
-        {floors.filter(({ s }) => visible(s.room.storey)).map(({ s, geometry }) => (
-          <mesh key={s.room.id} geometry={geometry} receiveShadow>
+        {floors.filter(({ s }) => visible(s.room.storey)).map(({ s, key, geometry }) => (
+          <mesh key={key} geometry={geometry} receiveShadow>
             <meshStandardMaterial color={hovered === s.room.id ? '#c8705f' : FLOOR[s.room.floor]} roughness={0.8} />
           </mesh>
         ))}
@@ -651,7 +711,7 @@ export default function House3D(props: {
           <Box key={s.id} min={[s.min[0], level(s.storey), s.min[1]]} max={[s.max[0], level(s.storey) + (s.height ?? h.storeyHeight[s.storey] - 2), s.max[1]]} color="#dedad0" />
         ))}
         <StairsModel h={h} />
-        {visible('2') && <><Solid geometry={upperSlab} color="#f1efe8" /><HatchRail h={h} /></>}
+        {visible('2') && <><Solid geometry={upperSlab} color="#f1efe8" /><HatchRail h={h} /><RoofTerrace h={h} /></>}
         {interior && h.items.filter((i) => visible(i.storey)).map((i) => <ItemModel key={i.id} i={i} floor={level(i.storey)} />)}
         <Outside h={h} />
         {storey === 'all' && <Roof h={h} />}
