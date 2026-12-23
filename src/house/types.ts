@@ -162,13 +162,20 @@ export interface BasementStair {
 
 /** The ground around the house. Heights are added to `exterior.ground`, in mm. */
 export interface Site {
-  /** How much the ground rises away from each outer wall, and over what distance. */
-  rise: Record<'north' | 'south' | 'east' | 'west', [number, number]>
+  /** How the ground rises away from each outer wall: ramps that add up, each starting some distance out. */
+  rise: Record<'north' | 'south' | 'east' | 'west', Ramp[]>
   /** Fall across the whole lawn towards the west, in mm per m. */
   tilt: number
   /** The ground is level this close to the house, porch and terrace. */
   flat: number
   surfaces: Surface[]
+}
+
+/** A rise of `rise` mm, starting `from` mm out from the wall and eased in over `over` mm. */
+export interface Ramp {
+  rise: number
+  from: number
+  over: number
 }
 
 export type Surface =

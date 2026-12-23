@@ -217,8 +217,16 @@ export const asIs: House = {
   },
   // From the owner and the exterior video; all estimates.
   site: {
-    // Clear rise away from the entrance, a little to the south; north and west about level.
-    rise: { east: [1200, 9000], south: [300, 5000], north: [0, 1], west: [0, 1] },
+    // From the owner's terrain video (2026-12-23), read by eye; nothing here is measured.
+    // Entrance side: the gravel is nearly level (a spirit level on it reads about 1-2 %), falling
+    // gently towards the house; the clear rise starts beyond the gravel, up the bank with the young
+    // tree towards the outbuilding. South: the lawn climbs gently towards the hedge. North and west about level.
+    rise: {
+      east: [{ rise: 120, from: 0, over: 6000 }, { rise: 900, from: 6000, over: 3500 }],
+      south: [{ rise: 450, from: 1500, over: 9000 }],
+      north: [],
+      west: [],
+    },
     tilt: 12,
     flat: 700,
     surfaces: [

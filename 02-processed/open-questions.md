@@ -4,7 +4,7 @@ Round 2 (2026-12-22) settled the doors, windows, door heights, the stair opening
 The owner has stopped measuring for now. The one planned round left is the heights.
 
 ## Next, some time: heights
-- Ground heights around the house against the ground-floor level (±0): about 1 m and 3 m out from each wall, plus a few points up the entrance-side slope. Today the slope is the owner's description (`site` in `asis.ts`).
+- Ground heights around the house against the ground-floor level (±0): about 1 m and 3 m out from each wall, plus a few points up the entrance-side slope. Today the slope is the owner's description and a terrain video read by eye (`site` in `asis.ts`, notes in `video.md`). A level reading with the level's direction noted, or a laser line, would settle it.
   Why it matters: the house sits low on the slope, so water runs towards it from the entrance side. Drying the basement depends on how much the ground falls towards the wall (owner, 2026-12-22).
 - Floor level in each room (corners), if a line laser is at hand.
 - Plinth, eave and ridge heights outside.

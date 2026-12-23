@@ -1,4 +1,4 @@
-import type { House, Pt } from '../house/types'
+import type { House, Pt, Ramp } from '../house/types'
 
 const smooth = (t: number) => {
   const k = Math.min(1, Math.max(0, t))
@@ -20,7 +20,7 @@ export function groundAt(h: House, x: number, y: number): number {
   )
   const away = smooth((near - site.flat) / 2500)
   if (away === 0) return e.ground
-  const side = (d: number, [rise, over]: [number, number]) => rise * smooth(d / over)
+  const side = (d: number, ramps: Ramp[]) => ramps.reduce((sum, r) => sum + r.rise * smooth((d - r.from) / r.over), 0)
   const lift =
     side(-t - y, site.rise.east) + side(y - front, site.rise.west) +
     side(-t - x, site.rise.north) + side(x - inner.x - t, site.rise.south) -

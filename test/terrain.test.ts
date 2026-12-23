@@ -14,4 +14,8 @@ describe('ground', () => {
     expect(groundAt(house, 15000, 3600) - g).toBeGreaterThan(150)
     expect(Math.abs(groundAt(house, -8000, 3600) - g)).toBeLessThan(100)
   })
+  it('is nearly level across the gravel in front of the entrance, rising beyond it', () => {
+    expect(groundAt(house, 5000, -5000) - g).toBeLessThan(200)
+    expect(groundAt(house, 5000, -10000) - groundAt(house, 5000, -6000)).toBeGreaterThan(600)
+  })
 })

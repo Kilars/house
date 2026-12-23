@@ -19,3 +19,12 @@ Observations only. No dimensions are taken from video.
 - **Spisestue:** old stove, three-pane window.
 - **Kjøkken:** units with cooker and hood, tall cabinets, three-pane window.
 - **Upstairs:** sloped ceilings in every room. Raised thresholds at most doors. The toilet room also has a shower tray.
+
+## Terrain video (2026-12-23, 24 s, owner)
+A walk from the outbuilding past the large tree, across the gravel in front of the entrance, along the south side and back. A short spirit level is laid on the gravel at several spots. Read by eye, nothing measured:
+- The gravel in front of the entrance is nearly level. The bubble stays close to the middle, so the slope is about 1-2 %, falling gently towards the house. The plinth shows about the same height along the entrance wall.
+- The clear rise starts beyond the gravel: a bank with a young tree climbs towards the outbuilding.
+- South of the house the lawn climbs gently towards the hedge; beyond it the fields rise further (outside the model).
+- The path along the wall is wet and holds puddles, so water gathers by the house.
+The model's `site.rise` follows this: about 12 cm across the first 6 m of gravel, then about 0.9 m up the bank; about 45 cm up to the south hedge.
+
