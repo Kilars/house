@@ -1,12 +1,12 @@
 import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { drawings } from '../src/export'
+import { drawings, exportInfo } from '../src/export'
 import { dxfBytes, toDxf } from '../src/export/dxf'
 import { toPdf } from '../src/export/pdf'
 import { house } from '../src/house'
 
 const dr = drawings(house)
-const dxf = toDxf(house, dr, '22. desember 2026')
+const dxf = toDxf(house, dr, exportInfo(undefined, '22. desember 2026'))
 const out = process.env.EXPORT_DIR
 
 describe('DXF export', () => {
@@ -47,7 +47,7 @@ describe('DXF export', () => {
 
 describe('PDF export', () => {
   it('has one A3 page per storey', async () => {
-    const blob = toPdf(house, dr, '22. desember 2026')
+    const blob = toPdf(house, dr, exportInfo(undefined, '22. desember 2026'))
     const bytes = new Uint8Array(await blob.arrayBuffer())
     const text = new TextDecoder('latin1').decode(bytes)
     expect(text.startsWith('%PDF')).toBe(true)

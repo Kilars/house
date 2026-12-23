@@ -6,14 +6,14 @@ import type { House, Opening, Pt, StoreyId, Wall } from './types'
 // are estimated from video until 02-processed/open-questions.md is filled in.
 // A placement is stored as the opening's start along its wall: corner + measured distance (see measured.ts).
 
-const X = 9570
-const Y = 7190
-const OUT = 200
+export const X = 9570
+export const Y = 7190
+export const OUT = 200
 
-type OpeningSpec = Partial<Opening> & Pick<Opening, 'id' | 'width'> & { from: number }
+export type OpeningSpec = Partial<Opening> & Pick<Opening, 'id' | 'width'> & { from: number }
 
-const door = (o: OpeningSpec): OpeningSpec & { type: 'door' } => ({ ...o, type: 'door' })
-const window_ = (o: OpeningSpec): OpeningSpec & { type: 'window' } => ({ ...o, type: 'window' })
+export const door = (o: OpeningSpec): OpeningSpec & { type: 'door' } => ({ ...o, type: 'door' })
+export const window_ = (o: OpeningSpec): OpeningSpec & { type: 'window' } => ({ ...o, type: 'window' })
 
 function openings(start: number, specs: (OpeningSpec & { type: 'door' | 'window' })[]): Opening[] {
   return specs.map(({ from, ...o }) => ({
@@ -33,7 +33,7 @@ interface WallExtra {
 }
 
 /** Wall running along x (north -> south) between faces y0 and y1. Side +1 is west. */
-function alongX(storey: StoreyId, id: string, [y0, y1]: Pt, [x0, x1]: Pt, e: WallExtra = {}): Wall {
+export function alongX(storey: StoreyId, id: string, [y0, y1]: Pt, [x0, x1]: Pt, e: WallExtra = {}): Wall {
   const y = (y0 + y1) / 2
   return {
     id, storey, a: [x0, y], b: [x1, y], thickness: y1 - y0, outside: e.outside,
@@ -42,7 +42,7 @@ function alongX(storey: StoreyId, id: string, [y0, y1]: Pt, [x0, x1]: Pt, e: Wal
 }
 
 /** Wall running along y (east -> west) between faces x0 and x1. Side +1 is north. */
-function alongY(storey: StoreyId, id: string, [x0, x1]: Pt, [y0, y1]: Pt, e: WallExtra = {}): Wall {
+export function alongY(storey: StoreyId, id: string, [x0, x1]: Pt, [y0, y1]: Pt, e: WallExtra = {}): Wall {
   const x = (x0 + x1) / 2
   return {
     id, storey, a: [x, y0], b: [x, y1], thickness: x1 - x0, outside: e.outside,
@@ -200,6 +200,7 @@ export const asIs: House = {
       cut: { x: 1170, y: 820 }, steps: { count: 5, run: 275, rise: 132 },
     },
   },
+  basement: { height: 1850 }, // the one basement value measured (185 cm, round 2)
   stairs: {
     risers: [230, 220, 220, 220, 220, 220, 220, 225, 220, 225, 190, 210],
     treads: [

@@ -5,7 +5,7 @@ import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/ro
 import { treads } from '../geometry/stairs'
 import { wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Pt, Room, StoreyId } from '../house/types'
-import { d, GuessMark, roomOpenings } from './Plan'
+import { BeamMark, d, GuessMark, roomOpenings } from './Plan'
 
 /** Floor finishes, as SVG patterns in mm. */
 function Patterns() {
@@ -246,6 +246,7 @@ export function PlanNice(props: {
           <path key={o.id} d={`M${wallPoint(w, o.at)}L${wallPoint(w, o.at + o.width)}`} className="glass-line" />
         )))}
         {walls.flatMap((w) => w.openings.map((o) => <GuessMark key={`g${o.id}`} w={w} o={o} />))}
+        {walls.flatMap((w) => w.openings.map((o) => <BeamMark key={`b${o.id}`} w={w} o={o} />))}
         {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="mist" />)}
         {(room ? [room] : shapes).map((s) => {
           const { min, max } = s.bounds

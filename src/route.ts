@@ -10,6 +10,8 @@ export interface Route {
   interior: boolean
   /** Plan drawn as a technical drawing instead of the friendly default. */
   technical: boolean
+  /** A proposal (forslag) instead of the house as it stands. */
+  variant?: string
 }
 
 export function parse(hash: string): Route {
@@ -22,14 +24,16 @@ export function parse(hash: string): Route {
     room: isPlan && room ? room : undefined,
     interior: new URLSearchParams(query).has('interior'),
     technical: new URLSearchParams(query).has('teknisk'),
+    variant: new URLSearchParams(query).get('forslag') ?? undefined,
   }
 }
 
 export function href(r: Route): string {
-  if (r.view === 'snitt') return '#/snitt'
+  const forslag = r.variant ? `forslag=${r.variant}` : ''
+  if (r.view === 'snitt') return `#/snitt${forslag ? `?${forslag}` : ''}`
   const storey = r.view === 'plan' && r.storey === 'all' ? '1' : r.storey
   const room = r.view === 'plan' && r.room ? `/${r.room}` : ''
-  const query = [r.interior && 'interior', r.view === 'plan' && r.technical && 'teknisk'].filter(Boolean).join('&')
+  const query = [forslag, r.interior && 'interior', r.view === 'plan' && r.technical && 'teknisk'].filter(Boolean).join('&')
   return `#/${r.view}/${storey}${room}${query ? `?${query}` : ''}`
 }
 

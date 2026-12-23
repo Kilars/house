@@ -10,7 +10,7 @@ import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 export type Layer =
   | 'VEGG' | 'DOR' | 'DOR_ANSLATT' | 'VINDU' | 'VINDU_ANSLATT' | 'TRAPP'
-  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT'
+  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE'
 
 export type Prim =
   | { kind: 'poly'; layer: Layer; pts: Pt[]; closed: boolean; dashed?: boolean }
@@ -37,6 +37,7 @@ export const LAYER_NAMES: Record<Layer, string> = {
   MAL: 'Mål i mm',
   TEKST: 'Romnavn og areal',
   UTVENDIG_ANSLATT: 'Bislag og terrasse, anslått',
+  BJELKE: 'Ny åpning i bærende vegg, krever bjelke',
 }
 
 /** Where a room's label sits when the middle of its bounds is taken by stairs, a corner or a tub. */
@@ -102,6 +103,7 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
       const guess = o.placeSource === 'estimated'
       const layer: Layer = o.type === 'door' ? (guess ? 'DOR_ANSLATT' : 'DOR') : (guess ? 'VINDU_ANSLATT' : 'VINDU')
       prims.push(...(o.type === 'door' ? door(w, o, layer) : window_(w, o, layer)))
+      if (o.beam) prims.push({ kind: 'text', layer: 'BJELKE', at: wallPoint(w, o.at + o.width / 2, w.thickness / 2 + 170), size: 120, text: 'bjelke' })
       if (guess) prims.push({ kind: 'text', layer, at: wallPoint(w, o.at + o.width / 2, -w.thickness / 2 - 260), size: 260, text: '*', bold: true })
     }
   }

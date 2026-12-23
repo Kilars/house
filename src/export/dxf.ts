@@ -1,13 +1,13 @@
 import type { House, Pt } from '../house/types'
 import { LAYER_NAMES, type Layer, type Prim, type StoreyDrawing } from './drawing'
-import { NOTES } from './notes'
+import type { ExportInfo } from './index'
 
 // AutoCAD R12 ASCII DXF: the oldest version, which every drawing program opens.
 // Units are mm, 1:1. Plan y points down, DXF y points up, so y is flipped.
 
 const COLOR: Record<Layer, number> = {
   VEGG: 7, DOR: 4, DOR_ANSLATT: 1, VINDU: 5, VINDU_ANSLATT: 1, TRAPP: 8,
-  SKRATAK: 3, MAL: 30, TEKST: 7, UTVENDIG_ANSLATT: 1,
+  SKRATAK: 3, MAL: 30, TEKST: 7, UTVENDIG_ANSLATT: 1, BJELKE: 30,
 }
 
 const n = (v: number) => (Math.round(v * 1000) / 1000).toString()
@@ -45,7 +45,7 @@ function table(name: string, entries: string[]): string {
 }
 
 /** Both storeys side by side: 1st floor at its own coordinates (origin: inside north-east corner), 2nd floor to its right. */
-export function toDxf(h: House, drawings: StoreyDrawing[], date: string): string {
+export function toDxf(h: House, drawings: StoreyDrawing[], info: ExportInfo): string {
   const gap = h.inner.x + 5000
   const header = pairs(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$DWGCODEPAGE', 3, 'ANSI_1252',
     9, '$INSUNITS', 70, 4, 9, '$LTSCALE', 40, 1, 0, 'ENDSEC')
@@ -66,8 +66,8 @@ export function toDxf(h: House, drawings: StoreyDrawing[], date: string): string
     for (const p of dr.prims) body.push(entity(p, off))
   })
   const notes = [
-    `Huset i dag, plantegning ${date}. Mål i mm, målestokk 1:1.`,
-    ...NOTES,
+    `${info.title}, plantegning ${info.date}. Mål i mm, målestokk 1:1.`,
+    ...info.notes,
     `Origo er innvendig nordøstre hjørne i 1. etasje. 2. etasje er flyttet ${gap} mm mot høyre.`,
     'Lag:',
     ...(Object.keys(LAYER_NAMES) as Layer[]).map((l) => `    ${l}: ${LAYER_NAMES[l]}`),

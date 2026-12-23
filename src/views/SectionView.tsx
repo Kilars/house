@@ -1,7 +1,7 @@
 // Section (snitt) through the stairs, looking south: east (entrance) on the left, west (garden) on the right.
 import { useMemo } from 'react'
 import { m } from '../format'
-import { BASEMENT_HEIGHT, section, type Band } from '../geometry/section'
+import { section, type Band } from '../geometry/section'
 import type { House, Pt } from '../house/types'
 
 /** Section (y, z) to SVG: y to the right, z up. */
@@ -62,7 +62,7 @@ export function SectionView({ house: h }: { house: House }) {
       {/* Basement: only its height is known. */}
       <path d={box(s.basement)} className="basement" />
       <text x={(s.basement.y0 + s.basement.y1) / 2} y={-(s.basement.z0 + s.basement.z1) / 2 + 60} fontSize={240} className="soft">
-        Kjeller · bare høyden er målt · {m(BASEMENT_HEIGHT)}
+        {h.basement.change ? `Kjeller · ${m(h.basement.height)} · ${h.basement.change}` : `Kjeller · bare høyden er målt · ${m(h.basement.height)}`}
       </text>
       {/* Foundation walls down to the basement floor. */}
       {[[-t, 0], [inner.y, front]].map(([a, b]) => (

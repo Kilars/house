@@ -51,6 +51,13 @@ export function GuessMark({ w, o }: { w: Wall; o: Opening }) {
   return <text className="guess-mark" x={x} y={y} fontSize={440} dy={160}>*</text>
 }
 
+/** 'bjelke' on a new opening in a load-bearing wall. */
+export function BeamMark({ w, o }: { w: Wall; o: Opening }) {
+  if (!o.beam) return null
+  const [x, y] = wallPoint(w, o.at + o.width / 2, w.thickness / 2 + 190)
+  return <text className="beam-mark" x={x} y={y} fontSize={130} dy={45}>bjelke</text>
+}
+
 function Dimension({ a, b, label, size, estimated }: { a: Pt; b: Pt; label: string; size: number; estimated?: boolean }) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1])
   const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
@@ -271,6 +278,7 @@ export function Plan(props: {
         {walls.flatMap((w) => w.openings.map((o) =>
           o.type === 'door' ? <DoorSymbol key={o.id} w={w} o={o} /> : <WindowSymbol key={o.id} w={w} o={o} />))}
         {walls.flatMap((w) => w.openings.map((o) => <GuessMark key={`g${o.id}`} w={w} o={o} />))}
+        {walls.flatMap((w) => w.openings.map((o) => <BeamMark key={`b${o.id}`} w={w} o={o} />))}
         {layer(!room || !interior, (room ? [room] : shapes).map((s) => <RoomLabel key={s.room.id} s={s} big={!!room} />))}
         {room
           ? <RoomDimensions h={h} s={room} />

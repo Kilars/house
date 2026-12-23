@@ -1,8 +1,9 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { cm, m2 } from './format'
 import { findRooms, type RoomShape } from './geometry/rooms'
 import { house } from './house'
-import type { StoreyId } from './house/types'
+import type { House, StoreyId } from './house/types'
+import { VARIANT_NOTES, VARIANTS, variantById, type Variant } from './house/variants'
 import { downloadDxf, downloadPdf } from './export'
 import { useRoute } from './route'
 import { Plan, roomOpenings } from './views/Plan'
@@ -24,7 +25,56 @@ function Choice<T extends string>(props: { label: string; value: T; options: [T,
   )
 }
 
-function RoomFacts({ s }: { s: RoomShape }) {
+/** The hamburger menu: the house as it stands, or one of the proposals. */
+function VariantMenu({ current, onPick }: { current?: Variant; onPick: (id?: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false) }
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('keydown', close)
+    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close) }
+  }, [open])
+  const pick = (id?: string) => { setOpen(false); onPick(id) }
+  const options: { id?: string; name: string; text: string }[] = [
+    { name: 'Huset i dag', text: 'Slik huset står, oppmålt.' },
+    ...VARIANTS.map((v) => ({ id: v.id, name: `${v.name}: ${v.title}`, text: v.summary })),
+  ]
+  return (
+    <div className="menu" ref={ref}>
+      <button type="button" className="menu-button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
+        <span className="burger" aria-hidden="true" />
+        <span className="menu-title">{current ? <>{current.name} <small>{current.title}</small></> : 'Huset i dag'}</span>
+      </button>
+      {open && (
+        <ul className="menu-list">
+          {options.map((o) => (
+            <li key={o.id ?? 'asis'}>
+              <button type="button" aria-current={current?.id === o.id} onClick={() => pick(o.id)}>
+                <b>{o.name}</b>
+                <span>{o.text}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function VariantFacts({ v }: { v: Variant }) {
+  return (
+    <section className="facts variant">
+      <h2>{v.name}: {v.title}</h2>
+      <p>{v.summary}</p>
+      <ul className="changes">{v.changes.map((c) => <li key={c}>{c}</li>)}</ul>
+      <p className="note">{VARIANT_NOTES.join(' ')}</p>
+    </section>
+  )
+}
+
+function RoomFacts({ s, house, sketch }: { s: RoomShape; house: House; sketch: boolean }) {
   const openings = roomOpenings(house, s)
   const name = (id: string, type: string) => (type === 'window' ? 'Vindu' : id === 'D-terrasse' ? 'Terrassedør' : `Dør ${id}`)
   return (
@@ -44,12 +94,14 @@ function RoomFacts({ s }: { s: RoomShape }) {
         {openings.map(({ o }) => (
           <li key={o.id}>
             <span>{name(o.id, o.type)}</span>
-            <span className={o.widthSource === 'estimated' ? 'est' : ''}>{cm(o.width)} cm bred{o.widthSource === 'estimated' ? '*' : ''}</span>
+            <span className={o.widthSource === 'estimated' ? 'est' : ''}>{cm(o.width)} cm bred{o.widthSource === 'estimated' ? '*' : ''}{o.beam ? ' · bjelke' : ''}</span>
           </li>
         ))}
       </ul>
       <p className="note">
-        Romstørrelse, takhøyde, bredder og plassering av dører og vinduer er målt. Det som er merket *, er anslått.
+        {sketch
+          ? 'Skisse. Nye rom, dører og vinduer er forslag. «Bjelke» betyr ny åpning i bærende vegg.'
+          : 'Romstørrelse, takhøyde, bredder og plassering av dører og vinduer er målt. Det som er merket *, er anslått.'}
       </p>
     </section>
   )
@@ -61,7 +113,9 @@ const PlanView = ({ technical, ...props }: { technical: boolean } & Parameters<t
 export function App() {
   const [route, go] = useRoute()
   const [hovered, setHovered] = useState<string>()
-  const shapes = useMemo(() => ({ '1': findRooms(house, '1'), '2': findRooms(house, '2') }), [])
+  const variant = variantById(route.variant)
+  const h = variant?.house ?? house
+  const shapes = useMemo(() => ({ '1': findRooms(h, '1'), '2': findRooms(h, '2') }), [h])
   const all = useMemo(() => [...shapes['1'], ...shapes['2']], [shapes])
   const planStorey: StoreyId = route.storey === 'all' ? '1' : route.storey
   const room = route.room ? shapes[planStorey].find((s) => s.room.id === route.room) : undefined
@@ -70,7 +124,7 @@ export function App() {
   return (
     <div className="app">
       <header>
-        <h1><a href="#/3d/all">Huset i dag</a></h1>
+        <h1><VariantMenu current={variant} onPick={(id) => go({ variant: id, room: undefined })} /></h1>
         <Choice
           label="Visning" value={route.view} options={[['3d', '3D'], ['plan', 'Plan'], ['snitt', 'Snitt']]}
           onChange={(view) => go({ view, room: undefined })}
@@ -94,15 +148,15 @@ export function App() {
             onChange={(v) => go({ technical: v === 'teknisk' })}
           />
         )}
-        {route.view !== 'snitt' && <label className="switch">
+        {route.view !== 'snitt' && !variant && <label className="switch">
           <input type="checkbox" checked={route.interior} onChange={(e) => go({ interior: e.target.checked })} />
           <span aria-hidden="true" />
           Interiør
         </label>}
         <div className="download" role="group" aria-label="Last ned plantegning">
           <span>Last ned plan</span>
-          <button type="button" onClick={() => downloadDxf(house)} title="Begge etasjer i mm, for AutoCAD, ArchiCAD, Revit og andre tegneprogram">DXF</button>
-          <button type="button" onClick={() => void downloadPdf(house)} title="Begge etasjer på A3 i målestokk 1:50, klar til utskrift">PDF</button>
+          <button type="button" onClick={() => downloadDxf(h, variant)} title="Begge etasjer i mm, for AutoCAD, ArchiCAD, Revit og andre tegneprogram">DXF</button>
+          <button type="button" onClick={() => void downloadPdf(h, variant)} title="Begge etasjer på A3 i målestokk 1:50, klar til utskrift">PDF</button>
         </div>
       </header>
 
@@ -111,21 +165,22 @@ export function App() {
           ? (
             <Suspense fallback={<p className="loading">Laster 3D-modellen …</p>}>
               <House3D
-                house={house} shapes={all} storey={route.storey} interior={route.interior}
+                key={variant?.id ?? 'asis'} house={h} shapes={all} storey={route.storey} interior={route.interior}
                 hovered={hovered} onHover={setHovered} onPick={openRoom} onLiftRoof={() => go({ storey: '2' })}
               />
               <p className="hint">Dra for å se rundt. Klikk på et rom for å åpne plantegningen.</p>
             </Suspense>
           )
-          : route.view === 'snitt' ? <SectionView house={house} />
+          : route.view === 'snitt' ? <SectionView house={h} />
           : (
             <>
             <PlanView
-              technical={route.technical} house={house} storey={planStorey} shapes={shapes[planStorey]} room={room} interior={route.interior}
+              technical={route.technical} house={h} storey={planStorey} shapes={shapes[planStorey]} room={room} interior={route.interior}
               hovered={hovered} onHover={setHovered} onPick={(id) => go({ room: id === route.room ? undefined : id })}
             />
             {!room && (
               <p className="legend">
+                {variant && <span><b className="beam">bjelke</b> ny åpning i bærende vegg</span>}
                 <span><b className="star">*</b> anslått, ikke målt</span>
                 <span>Mål er innvendige · veggtykkelse antatt</span>
               </p>
@@ -135,11 +190,12 @@ export function App() {
       </main>
 
       <aside>
-        {route.view === 'snitt' && <SectionFacts house={house} />}
+        {route.view === 'snitt' && <SectionFacts house={h} sketch={!!variant} />}
+        {route.view !== 'snitt' && variant && !room && <VariantFacts v={variant} />}
         {route.view !== 'snitt' && room && (
           <>
             <button type="button" className="back" onClick={() => go({ room: undefined })}>← Hele {planStorey}. etasje</button>
-            <RoomFacts s={room} />
+            <RoomFacts s={room} house={h} sketch={!!variant} />
           </>
         )}
         <nav aria-label="Rom">
@@ -161,9 +217,9 @@ export function App() {
             </section>
           ))}
         </nav>
-        <p className="note">
-          Kjeller og loft er ikke oppmålt. Kjelleren er 185 cm høy. Dører og vinduer er målt, unntatt de som er merket *. Utvendige mål, tak, terrasse og bislag er anslått fra video.
-        </p>
+        {!variant && <p className="note">
+          Kjeller og loft er ikke oppmålt. Kjelleren er {cm(house.basement.height)} cm høy. Dører og vinduer er målt, unntatt de som er merket *. Utvendige mål, tak, terrasse og bislag er anslått fra video.
+        </p>}
       </aside>
     </div>
   )

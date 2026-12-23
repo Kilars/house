@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import type { House, Pt } from '../house/types'
 import { LAYER_NAMES, type Layer, type Prim, type StoreyDrawing } from './drawing'
-import { NOTES } from './notes'
+import type { ExportInfo } from './index'
 
 // One A3 landscape page per storey at exactly 1:50: 1 m in the house is 20 mm on paper.
 
@@ -24,9 +24,10 @@ const STYLE: Record<Layer, { rgb: [number, number, number]; width: number }> = {
   MAL: { rgb: [124, 58, 48], width: 0.15 },
   TEKST: { rgb: INK, width: 0.2 },
   UTVENDIG_ANSLATT: { rgb: GUESS, width: 0.2 },
+  BJELKE: { rgb: [124, 58, 48], width: 0.2 },
 }
 
-function page(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
+function page(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
   const areaW = W - 2 * MARGIN - BLOCK
   const [dw, dh] = [(dr.max[0] - dr.min[0]) / SCALE, (dr.max[1] - dr.min[1]) / SCALE]
   const ox = MARGIN + (areaW - dw) / 2
@@ -70,10 +71,10 @@ function page(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
   }
   doc.setLineDashPattern([], 0)
 
-  titleBlock(doc, h, dr, date)
+  titleBlock(doc, h, dr, info)
 }
 
-function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
+function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
   const x = W - MARGIN - BLOCK
   const y0 = MARGIN
   doc.setDrawColor(...INK)
@@ -86,15 +87,16 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
   const width = BLOCK - 12
   let y = y0 + 12
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(20)
-  doc.text('Huset i dag', left, y)
-  y += 9
+  const title = doc.setFontSize(20).splitTextToSize(info.title, width) as string[]
+  if (title.length > 1) doc.setFontSize(16)
+  doc.text(doc.splitTextToSize(info.title, width) as string[], left, y)
+  y += 9 * (title.length > 1 ? 1.6 : 1)
   doc.setFontSize(15)
   doc.text(`Plan, ${dr.title}`, left, y)
   y += 7
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
-  doc.text(`Målestokk 1:50 på A3 · ${date}`, left, y)
+  doc.text(`Målestokk 1:50 på A3 · ${info.date}`, left, y)
 
   // Scale bar: 0–3 m.
   y += 9
@@ -117,7 +119,7 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
   y += 16
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
-  for (const note of [`Mål i mm. Innvendig ${h.inner.x} × ${h.inner.y}.`, ...NOTES]) {
+  for (const note of [`Mål i mm. Innvendig ${h.inner.x} × ${h.inner.y}.`, ...info.notes]) {
     const lines = doc.splitTextToSize(note, width) as string[]
     doc.text(lines, left, y)
     y += lines.length * 3.8 + 1.6
@@ -132,6 +134,7 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
     ['DOR_ANSLATT', '* og rødt: anslått, ikke målt'],
     ['SKRATAK', `- - ${LAYER_NAMES.SKRATAK}`],
     ['MAL', LAYER_NAMES.MAL],
+    ...(dr.prims.some((p) => p.layer === 'BJELKE') ? [['BJELKE', `bjelke: ${LAYER_NAMES.BJELKE}`] as [Layer, string]] : []),
   ]
   for (const [layer, text] of legend) {
     doc.setTextColor(...STYLE[layer].rgb)
@@ -142,12 +145,12 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, date: string) {
 }
 
 /** Both storeys, 1st floor first. */
-export function toPdf(h: House, drawings: StoreyDrawing[], date: string): Blob {
+export function toPdf(h: House, drawings: StoreyDrawing[], info: ExportInfo): Blob {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' })
-  doc.setProperties({ title: 'Huset i dag – plantegninger 1:50', creator: 'kilars.github.io/house' })
+  doc.setProperties({ title: `${info.title} – plantegninger 1:50`, creator: 'kilars.github.io/house' })
   drawings.forEach((dr, i) => {
     if (i) doc.addPage('a3', 'landscape')
-    page(doc, h, dr, date)
+    page(doc, h, dr, info)
   })
   return doc.output('blob')
 }

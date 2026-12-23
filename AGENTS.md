@@ -14,6 +14,7 @@ A to-scale model of a house as it stands today: plan (SVG) and 3D (three.js), pu
 src/house/types.ts      the data model
 src/house/asis.ts       the house as it stands: walls, openings, rooms, stairs, exterior, garden, site
 src/house/furniture.ts  furniture, checked against the interior video
+src/house/variants.ts   proposals (forslag A, B, …) as changes on top of asis.ts; chosen in the menu, ?forslag=a in the URL
 src/geometry/           pure functions: rooms from walls, areas, 3D shapes, stairs, terrain (groundAt). No React.
 src/views/PlanNice.tsx  default plan ("Enkel"): floors in their material, sizes on labels
 src/views/Plan.tsx      technical plan ("Teknisk", ?teknisk): dimension lines, door swings

@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { m } from '../format'
-import { BASEMENT_HEIGHT, UPPER_FLOOR, section } from '../geometry/section'
+import { UPPER_FLOOR, section } from '../geometry/section'
 import type { House } from '../house/types'
 
 /** Side panel for the section: heights, and what is measured and what is not. */
-export function SectionFacts({ house: h }: { house: House }) {
+export function SectionFacts({ house: h, sketch }: { house: House; sketch?: boolean }) {
   const s = useMemo(() => section(h), [h])
   const ground = -h.exterior.ground
   return (
@@ -19,11 +19,16 @@ export function SectionFacts({ house: h }: { house: House }) {
         <div><dt>Mønehøyde over terreng</dt><dd className="est">ca. {m(s.levels.ridge + ground)}</dd></div>
         <div><dt>Takfot over terreng</dt><dd className="est">ca. {m(s.levels.eave + ground)}</dd></div>
       </dl>
-      <p className="note">
-        Takhøyder, trinnhøyder, trappeåpningen og avstanden mellom etasjene er målt. Kjelleren er målt til {m(BASEMENT_HEIGHT)} høy.
+      {sketch ? (
+        <p className="note">
+          Skisse. Ny trapp med {h.stairs.risers.length} opptrinn på ca. {(h.stairs.risers[0] / 10).toFixed(1).replace('.', ',')} cm.
+          Kjelleren blir ca. {m(h.basement.height)} høy: {h.basement.change}.
+        </p>
+      ) : <p className="note">
+        Takhøyder, trinnhøyder, trappeåpningen og avstanden mellom etasjene er målt. Kjelleren er målt til {m(h.basement.height)} høy.
         Etasjeskiller ({m(UPPER_FLOOR)}), tak, terreng, bislag og terrasse er anslått. Fri høyde over trappen er målt under
         skråtaket ved kanten av trappeåpningen (167 cm, 186 cm i nedre ende).
-      </p>
+      </p>}
     </section>
   )
 }

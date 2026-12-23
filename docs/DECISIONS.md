@@ -23,8 +23,16 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
 - All walls are treated as load-bearing (owner's assumption, 2026-12-23). Variants that remove or open a wall mark it and assume a beam.
 
 ## Later
-- Variants: new designs stored as changes on top of `asis.ts`, not as copies. Chosen from a menu: «Huset i dag», «Forslag A», … Priority 1: gentler stairs, basement, more floor area (`02-processed/wishes.md`).
-- Exports for an architect: IFC, sections and facades. (DXF and PDF 1:50 of the plans are done.)
+- More proposals, and IFC, sections and facades for an architect.
+
+## Variants (2026-12-23)
+- Proposals live in `src/house/variants.ts` as changes on top of `asis.ts`, chosen from the hamburger menu («Huset i dag», «Forslag A», …), `?forslag=a` in the URL.
+- Every proposal has all the must-haves in `02-processed/wishes.md` (gentler stairs, higher and dry basement, extension south, bigger kitchen, bigger upstairs bathroom, stove in the spisestue removed). They differ in how.
+- The chimney stays: it serves the stove in the TV-stue.
+- New openings in old walls are marked `beam`. New things are `proposed`, never shown as measured.
+- A: stairs with a landing in today's bathroom, new bathroom in the extension, kitchen opened to the spisestue, basement dug down.
+- B: straight stairs and the kitchen in a deeper extension, new side door, house lifted.
+- Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases
 1. Raw files in `01-raw/` (gitignored), parsed to text in `02-processed/`.

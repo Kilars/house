@@ -7,7 +7,7 @@ export type Pt = [number, number]
 export type StoreyId = '1' | '2'
 
 /** Where a value comes from. Estimates are read from video and replaced when measured. */
-export type Source = 'measured' | 'estimated'
+export type Source = 'measured' | 'estimated' | 'proposed'
 
 export interface Opening {
   id: string
@@ -27,6 +27,8 @@ export interface Opening {
   /** Doorway where the door itself has been taken off. */
   leaf?: false
   frame?: 'white' | 'grey'
+  /** A new opening in a load-bearing wall (all walls count as load-bearing): needs a beam. */
+  beam?: true
 }
 
 /** Straight wall along its centre line. Side +1 is to the right when walking a -> b on the drawing. */
@@ -100,7 +102,7 @@ export interface Exterior {
   eaves: number
   gables: number
   dormer: { x: [number, number]; eave: number }
-  chimney: { min: Pt; max: Pt; top: number }
+  chimney?: { min: Pt; max: Pt; top: number }
   /** The steps are cut into the porch floor, inside the opening. */
   porch: {
     x: [number, number]; depth: number; floor: number; eave: number; ridge: number
@@ -126,6 +128,8 @@ export interface House {
   items: Item[]
   exterior: Exterior
   stairs: Stairs
+  /** Clear height of the basement, and what a variant does to reach it. */
+  basement: { height: number; change?: string }
   /** Trees and shrubs around the house, standing on the ground. */
   garden: Plant[]
   site: Site

@@ -19,11 +19,16 @@ const tag = (name) => async (page) => {
   const b = await page.locator('.tag', { hasText: name }).first().boundingBox()
   return [b.x + b.width / 2, b.y + b.height / 2]
 }
+// A point as a fraction of the 3D canvas, so a taller or shorter header does not move it.
+const at = (fx, fy) => async (page) => {
+  const b = await page.locator('canvas').boundingBox()
+  return [b.x + b.width * fx, b.y + b.height * fy]
+}
 const results = await Promise.all([
   check('#/3d/1', 'plan/1/kjokken', tag('Kjøkken')),
   check('#/3d/2', 'plan/2/loftstue', tag('Loftstue')),
-  check('#/3d/all', 'plan/1/tv-stue', async () => [414, 456]),
-  check('#/3d/all', '3d/2', async () => [229, 181]),
+  check('#/3d/all', 'plan/1/tv-stue', at(0.59, 0.62)),
+  check('#/3d/all', '3d/2', at(0.33, 0.2)),
 ])
 await browser.close()
 process.exit(results.every(Boolean) ? 0 : 1)

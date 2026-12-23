@@ -8,8 +8,6 @@ import { groundAt } from './terrain'
 
 /** Assumed thickness of the upper floor, and the roof build-up above the ceiling (as in the 3D model). */
 export const UPPER_FLOOR = 240
-/** Basement: only its height is known. */
-export const BASEMENT_HEIGHT = 1850 // the one basement value measured (185 cm, round 2)
 
 export interface Band { y0: number; y1: number; z0: number; z1: number }
 
@@ -180,7 +178,7 @@ export function section(h: House, x = sectionX(h)): Section {
   return {
     x, rooms, walls, slabs, roof: { top, under }, attic, steps, headroom,
     ground: { east, west },
-    basement: { y0: 0, y1: inner.y, z0: -UPPER_FLOOR - BASEMENT_HEIGHT, z1: -UPPER_FLOOR },
+    basement: { y0: 0, y1: inner.y, z0: -UPPER_FLOOR - h.basement.height, z1: -UPPER_FLOOR },
     porch, terrace,
     levels: { ground: e.ground, upper: up, eave: roof.main(-t - e.eaves), ridge: roof.ridge },
   }

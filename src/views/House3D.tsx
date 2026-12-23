@@ -243,8 +243,8 @@ function Roof({ h }: { h: House }) {
       <Box min={[-t - e.gables, parts.r.ridge - 40, parts.r.mid - 110]} max={[X + t + e.gables, parts.r.ridge + 60, parts.r.mid + 110]} color="#6a4038" />
       {[...parts.cheeks, ...parts.gables].map((g, i) => <Solid key={i} geometry={g} color="#ffffff" map={boards} />)}
       <Box min={[e.dormer.x[0], f, Y]} max={[e.dormer.x[1], e.dormer.eave - 140, Y + t]} color="#f1efe8" />
-      <Box min={[c.min[0], f, c.min[1]]} max={[c.max[0], c.top - 120, c.max[1]]} color="#3b3b3b" />
-      <Box min={[c.min[0] - 70, c.top - 120, c.min[1] - 70]} max={[c.max[0] + 70, c.top, c.max[1] + 70]} color="#2f2f2f" />
+      {c && <Box min={[c.min[0], f, c.min[1]]} max={[c.max[0], c.top - 120, c.max[1]]} color="#3b3b3b" />}
+      {c && <Box min={[c.min[0] - 70, c.top - 120, c.min[1] - 70]} max={[c.max[0] + 70, c.top, c.max[1] + 70]} color="#2f2f2f" />}
     </group>
   )
 }
@@ -663,7 +663,7 @@ export default function House3D(props: {
         </Html>
       ))}
       {storey === 'all' && hoveredRoom && !flying && (
-        <Html center position={[h.inner.x / 2 * M, (e.chimney.top + 700) * M, h.inner.y / 2 * M]} style={{ pointerEvents: 'none' }}>
+        <Html center position={[h.inner.x / 2 * M, (roofLines(h).ridge + 1400) * M, h.inner.y / 2 * M]} style={{ pointerEvents: 'none' }}>
           <span className="tag on">{hoveredRoom.room.name}</span>
         </Html>
       )}
