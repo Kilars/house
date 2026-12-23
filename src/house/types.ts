@@ -138,9 +138,25 @@ export interface House {
   basementStair?: BasementStair
   /** Proposals: a beam in the ceiling where a load-bearing wall was taken out. */
   beams?: Beam[]
+  /** Proposals: low one-storey wings built on to any side, each with its own roof. Their walls are in `walls`. */
+  wings?: Wing[]
   /** Trees and shrubs around the house, standing on the ground. */
   garden: Plant[]
   site: Site
+}
+
+/**
+ * A one-storey wing: `min`/`max` are the outer faces of its walls on the plan. Roof heights are above
+ * the ground floor, at the top of the structure. 'pent' falls towards `falls`; 'gable' has its ridge along `ridge`.
+ */
+export interface Wing {
+  id: string
+  min: Pt
+  max: Pt
+  roof:
+    | { kind: 'pent'; falls: 'x-' | 'x+' | 'y-' | 'y+'; low: number; high: number }
+    | { kind: 'gable'; ridge: 'x' | 'y'; eave: number; pitch: number }
+    | { kind: 'flat'; top: number }
 }
 
 export interface Beam {
@@ -153,8 +169,9 @@ export interface Extension {
   /** Inside faces of the old and the new gable (plan x). */
   from: number
   to: number
-  /** Storeys it has. Without '2' its roof is a terrace and the old upper gable stays an outer wall. */
+  /** Storeys it has. Without '2' its roof is a terrace (or a sedum roof) and the old upper gable stays an outer wall. */
   storeys: StoreyId[]
+  roof?: 'terrace' | 'sedum'
 }
 
 export interface BasementStair {
@@ -170,6 +187,8 @@ export interface BasementStair {
 
 /** The ground around the house. Heights are added to `exterior.ground`, in mm. */
 export interface Site {
+  /** Compass bearing the front door faces, looking out (degrees). The plan's north/south names are the model's own. */
+  entrance: number
   /** How the ground rises away from each outer wall: ramps that add up, each starting some distance out. */
   rise: Record<'north' | 'south' | 'east' | 'west', Ramp[]>
   /** Fall across the whole lawn towards the west, in mm per m. */

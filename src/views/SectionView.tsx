@@ -1,5 +1,6 @@
-// Section (snitt) through the stairs, looking south: east (entrance) on the left, west (garden) on the right.
+// Section (snitt) through the stairs, looking towards the bath gable: entrance on the left, garden on the right.
 import { useMemo } from 'react'
+import { compassShort, facing } from '../geometry/orientation'
 import { m } from '../format'
 import { section, type Band } from '../geometry/section'
 import type { House, Pt } from '../house/types'
@@ -41,7 +42,7 @@ export function SectionView({ house: h }: { house: House }) {
   const lx = front + 5300
   const view = [-t - 7000, -(s.levels.ridge + 700), t + 7000 + front + 5300 + 3300, s.levels.ridge + 700 - deep + 200]
   return (
-    <svg className="plan section" viewBox={view.join(' ')} role="img" aria-label="Snitt gjennom trappen, sett mot sør">
+    <svg className="plan section" viewBox={view.join(' ')} role="img" aria-label="Snitt gjennom trappen, sett mot badegavlen">
       <defs>
         <pattern id="earth" patternUnits="userSpaceOnUse" width={240} height={240} patternTransform="rotate(45)">
           <rect width={240} height={240} fill="#e4ddcd" />
@@ -133,8 +134,8 @@ export function SectionView({ house: h }: { house: House }) {
       <Level y={lx} z={0} label="1. etasje" />
       <Level y={lx} z={e.ground} label="terreng" />
       <Level y={lx} z={s.basement.z0} label="kjellergulv, anslått" />
-      <text x={-t - 6500} y={-(s.levels.ridge - 200)} fontSize={260} className="side" style={{ textAnchor: 'start' }}>Øst · inngang</text>
-      <text x={front + 2400} y={-(s.levels.ridge - 200)} fontSize={260} className="side" style={{ textAnchor: 'middle' }}>Vest · hage</text>
+      <text x={-t - 6500} y={-(s.levels.ridge - 200)} fontSize={260} className="side" style={{ textAnchor: 'start' }}>Inngang · {compassShort(facing(h).entrance)}</text>
+      <text x={front + 2400} y={-(s.levels.ridge - 200)} fontSize={260} className="side" style={{ textAnchor: 'middle' }}>Hage · {compassShort(facing(h).garden)}</text>
     </svg>
   )
 }

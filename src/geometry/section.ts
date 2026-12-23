@@ -109,7 +109,8 @@ export function section(h: House, x = sectionX(h)): Section {
   const top = edge.map((y): Pt => [y, topAt(y)])
   const under = top.map(([y, z]): Pt => [y, z - e.roofBuildUp])
 
-  const walls = h.walls.filter((w) => w.a[1] === w.b[1] && Math.min(w.a[0], w.b[0]) <= x && Math.max(w.a[0], w.b[0]) >= x).map((w) => {
+  // Low wings are left out: the section shows the house itself.
+  const walls = h.walls.filter((w) => !w.id.startsWith('wing-') && w.a[1] === w.b[1] && Math.min(w.a[0], w.b[0]) <= x && Math.max(w.a[0], w.b[0]) >= x).map((w) => {
     const [y0, y1] = [w.a[1] - w.thickness / 2, w.a[1] + w.thickness / 2]
     const z0 = level[w.storey] - (w.storey === '1' && w.outside ? -e.claddingBottom : 0)
     const mid = (y0 + y1) / 2

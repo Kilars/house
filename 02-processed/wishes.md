@@ -40,3 +40,11 @@ The first A and B took each wish too literally. Wanted instead: one integrated p
   removes or opens a wall must say so and needs a beam; an engineer has to confirm.
   Variants make new openings with a beam; they do not remove whole walls, except where the owner asks:
   the wall between the upstairs toilet and the office comes out so the bath is one big room (2026-12-23).
+
+## Orientation and the extension (2026-12-24)
+- The front door faces NNE (owner, by compass). The garden side faces SSW and has sun most of the day; the bath gable faces ESE
+  (morning sun), the kitchen gable WNW (evening sun). The model's "south" was the bath gable.
+- So a roof terrace on the bath gable makes no sense (owner): B now has a sedum roof.
+- "Extension to the south" was read as the bath gable in A and B. C, D and E try the sunny sides instead: the garden side (C),
+  the bath gable with a link (D) and the kitchen gable (E).
+

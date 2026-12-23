@@ -17,6 +17,7 @@ export function groundAt(h: House, x: number, y: number): number {
     toRect(x, y, [-t, -t], [inner.x + t, front]),
     toRect(x, y, [e.porch.x[0], -t - e.porch.depth - 400], [e.porch.x[1], -t]),
     toRect(x, y, [e.terrace.x[0] - e.terrace.steps.count * e.terrace.steps.run, front], [e.terrace.x[1], front + e.terrace.depth]),
+    ...(h.wings ?? []).map((w) => toRect(x, y, w.min, w.max)),
   )
   const away = smooth((near - site.flat) / 2500)
   if (away === 0) return e.ground

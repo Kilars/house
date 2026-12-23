@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { m } from '../format'
 import { UPPER_FLOOR, section } from '../geometry/section'
 import type { House } from '../house/types'
+import { compassLong, facing } from '../geometry/orientation'
 
 /** Side panel for the section: heights, and what is measured and what is not. */
 export function SectionFacts({ house: h, sketch }: { house: House; sketch?: boolean }) {
@@ -10,7 +11,7 @@ export function SectionFacts({ house: h, sketch }: { house: House; sketch?: bool
   return (
     <section className="facts">
       <h2>Snitt gjennom trappen</h2>
-      <p className="note">Sett mot sør: inngangen til venstre, hagen til høyre.</p>
+      <p className="note">Sett mot {compassLong(facing(h).bathGable)} (mot badegavlen): inngangen til venstre, hagen til høyre.</p>
       <dl>
         {s.rooms.map((r) => (
           <div key={`${r.id}${r.y0}`}><dt>Takhøyde {r.name}</dt><dd>{m(r.height)}</dd></div>

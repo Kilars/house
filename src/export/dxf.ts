@@ -1,3 +1,4 @@
+import { compassLong, facing } from '../geometry/orientation'
 import type { House, Pt } from '../house/types'
 import { LAYER_NAMES, type Layer, type Prim, type StoreyDrawing } from './drawing'
 import type { ExportInfo } from './index'
@@ -46,7 +47,7 @@ function table(name: string, entries: string[]): string {
 
 /** Both storeys side by side: 1st floor at its own coordinates (origin: inside north-east corner), 2nd floor to its right. */
 export function toDxf(h: House, drawings: StoreyDrawing[], info: ExportInfo): string {
-  const gap = h.inner.x + 5000
+  const gap = Math.max(h.inner.x + 5000, ...drawings.map((d) => d.max[0] - d.min[0] + 3000))
   const header = pairs(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$DWGCODEPAGE', 3, 'ANSI_1252',
     9, '$INSUNITS', 70, 4, 9, '$LTSCALE', 40, 1, 0, 'ENDSEC')
   const layers = [pairs(0, 'LAYER', 2, '0', 70, 0, 62, 7, 6, 'CONTINUOUS')].concat((Object.keys(COLOR) as Layer[]).map((l) => pairs(0, 'LAYER', 2, l, 70, 0, 62, COLOR[l], 6, 'CONTINUOUS')))
@@ -68,7 +69,7 @@ export function toDxf(h: House, drawings: StoreyDrawing[], info: ExportInfo): st
   const notes = [
     `${info.title}, plantegning ${info.date}. Mål i mm, målestokk 1:1.`,
     ...info.notes,
-    `Origo er innvendig nordøstre hjørne i 1. etasje. 2. etasje er flyttet ${gap} mm mot høyre.`,
+    `Origo er innvendig hjørne ved kjøkkengavlen på inngangssida i 1. etasje. Inngangen vender mot ${compassLong(facing(h).entrance)}. 2. etasje er flyttet ${gap} mm mot høyre.`,
     'Lag:',
     ...(Object.keys(LAYER_NAMES) as Layer[]).map((l) => `    ${l}: ${LAYER_NAMES[l]}`),
   ]

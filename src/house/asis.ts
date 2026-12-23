@@ -217,6 +217,9 @@ export const asIs: House = {
   },
   // From the owner and the exterior video; all estimates.
   site: {
+    // The front door faces north-north-east (owner, by compass, 2026-12-24). So the garden faces
+    // south-south-west, the bath gable east-south-east and the kitchen gable west-north-west.
+    entrance: 22.5,
     // From the owner's terrain video (2026-12-23), read by eye; nothing here is measured.
     // Entrance side: the gravel is nearly level (a spirit level on it reads about 1-2 %), falling
     // gently towards the house; the clear rise starts beyond the gravel, up the bank with the young

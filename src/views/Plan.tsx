@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { cm, m2 } from '../format'
 import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
+import { northRotation, planDir } from '../geometry/orientation'
+import { extent } from '../geometry/wings'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Opening, Pt, StoreyId, Wall } from '../house/types'
 
@@ -58,12 +60,31 @@ export function ExtensionMark({ h, storey }: { h: House; storey: StoreyId }) {
   const t = h.outerWall
   const built = x.storeys.includes(storey)
   const [x0, x1, y0, y1] = [x.from + t, x.to + t, -t, h.inner.y + t]
-  const label = built ? 'TILBYGG' : 'TAKTERRASSE'
+  const label = built ? 'TILBYGG' : x.roof === 'sedum' ? 'SEDUMTAK' : 'TAKTERRASSE'
   return (
     <g className={built ? 'ext' : 'ext terrace'}>
       <path d={d([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])} />
       <text x={(x0 + x1) / 2} y={built ? y0 - 260 : (y0 + y1) / 2} fontSize={built ? 200 : 260} dy={built ? 0 : 90}>{label}</text>
     </g>
+  )
+}
+
+/** Low wings in green: 'TILBYGG' on the ground floor, their roof seen from above on the upper floor. */
+export function WingMarks({ h, storey }: { h: House; storey: StoreyId }) {
+  return (
+    <>
+      {(h.wings ?? []).map((w) => {
+        const [x0, y0] = w.min
+        const [x1, y1] = w.max
+        const ground = storey === '1'
+        return (
+          <g key={w.id} className={ground ? 'ext' : 'ext terrace'}>
+            <path d={d([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])} />
+            {!ground && <text x={(x0 + x1) / 2} y={(y0 + y1) / 2} fontSize={200} dy={70}>TAK</text>}
+          </g>
+        )
+      })}
+    </>
   )
 }
 
@@ -294,12 +315,13 @@ function ScaleBar({ x, y }: { x: number; y: number }) {
   )
 }
 
-function North({ x, y }: { x: number; y: number }) {
+function North({ x, y, h }: { x: number; y: number; h: House }) {
+  const [nx, ny] = planDir(h, 0)
   return (
     <g className="north" transform={`translate(${x} ${y})`}>
       <circle r={260} />
-      <path d="M-190 0L90 -100L30 0L90 100Z" />
-      <text x={-400} y={65} fontSize={190}>N</text>
+      <path d="M-190 0L90 -100L30 0L90 100Z" transform={`rotate(${northRotation(h)})`} />
+      <text x={nx * 420} y={ny * 420 + 65} fontSize={190} textAnchor="middle">N</text>
     </g>
   )
 }
@@ -319,7 +341,7 @@ export function Plan(props: {
   const pad = 900
   const box = room
     ? [room.bounds.min[0] - pad, room.bounds.min[1] - pad, room.bounds.width + 2 * pad, room.bounds.depth + 2 * pad]
-    : [-1500, -1700, h.inner.x + 3000, h.inner.y + 3400]
+    : (({ x0, y0, x1, y1 }) => [x0 - 1500, y0 - 1700, x1 - x0 + 3000, y1 - y0 + 3400])(extent(h))
   const inside = (i: Item) => !room || contains(room.outline, [(i.min[0] + i.max[0]) / 2, (i.min[1] + i.max[1]) / 2])
   const layer = (visible: boolean, node: ReactNode) => (visible ? node : null)
   return (
@@ -339,6 +361,7 @@ export function Plan(props: {
       <g pointerEvents="none">
         {shapes.filter((s) => !room || s === room).map((s) => <CeilingLines key={s.room.id} s={s} />)}
         {!room && <ExtensionMark h={h} storey={storey} />}
+        {!room && <WingMarks h={h} storey={storey} />}
         <Stairs h={h} storey={storey} />
         {storey === '1' && <BasementStairMark h={h} />}
         {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="veil" />)}
@@ -358,7 +381,7 @@ export function Plan(props: {
               <Dimension a={[0, -1250]} b={[storeyLength(h, storey), -1250]} label={`${cm(storeyLength(h, storey))} innvendig`} size={190} />
               <Dimension a={[-750, h.inner.y]} b={[-750, 0]} label={`${cm(h.inner.y)} innvendig`} size={190} />
               <ScaleBar x={0} y={h.inner.y + 1150} />
-              <North x={h.inner.x - 300} y={h.inner.y + 1250} />
+              <North h={h} x={h.inner.x - 300} y={h.inner.y + 1250} />
             </>
           )}
       </g>

@@ -1,5 +1,6 @@
 import { alongX, alongY, asIs, door, OUT, window_, X, Y, type OpeningSpec } from './asis'
-import type { BasementStair, Beam, House, Item, Opening, Pt, Room, Stairs, StoreyId, Wall } from './types'
+import type { BasementStair, Beam, House, Item, Opening, Pt, Room, Stairs, StoreyId, Wall, Wing } from './types'
+import { compassLong, compassShort, facing } from '../geometry/orientation'
 
 // Proposals (forslag): sketches built as changes on top of the house as it stands (asis.ts).
 // Every proposal has all the must-haves in 02-processed/wishes.md, worked into one plan:
@@ -7,7 +8,7 @@ import type { BasementStair, Beam, House, Item, Opening, Pt, Room, Stairs, Store
 //   the front door, and runs on through the TV-stue wall; the hall gets the old stair's floor back.
 // - The kitchen and both bathrooms stay where their pipes are. The kitchen grows into the spisestue;
 //   the upstairs bath takes the toilet and the office above the downstairs bath (one stack).
-// - The extension to the south only adds dry rooms: stue, kontor, bedroom.
+// - The extension (A, B on the bath gable) or the low wing (C, D, E on the sunny sides) only adds dry rooms.
 // All walls count as load-bearing: new openings in them are marked `beam`, and no wall is taken down
 // (the short wall under today's stairs excepted). The chimney stays for the TV-stue stove; only the
 // spisestue stove goes.
@@ -49,9 +50,11 @@ function toOpening(w: Wall, { from, ...o }: Spec): Opening {
 }
 
 interface Change {
-  /** Extend the house south: new inside length, and the storeys the extension has. */
+  /** Extend the house past the bath gable: new inside length (X for none), and the storeys the extension has. */
   length: number
   storeys: StoreyId[]
+  /** Roof of a one-storey extension. */
+  roof?: 'terrace' | 'sedum'
   removeWalls?: string[]
   removeOpenings?: string[]
   removeSolids?: string[]
@@ -65,6 +68,13 @@ interface Change {
   basementStair: BasementStair
   beams?: Beam[]
   items?: Item[]
+  /** Low wings on other sides; their walls go in addWalls. */
+  wings?: Wing[]
+  /** Move or reshape the garden terrace. */
+  terrace?: Partial<House['exterior']['terrace']>
+  removePlants?: string[]
+  /** New centre for the pond, when a wing needs its place. */
+  pond?: Pt
   terraceSteps?: number
   lift?: number
 }
@@ -114,11 +124,14 @@ function build(c: Change): House {
     basement: c.basement,
     basementStair: c.basementStair,
     beams: c.beams,
-    extension: { from: X, to: nx, storeys: c.storeys },
+    extension: nx > X ? { from: X, to: nx, storeys: c.storeys, roof: c.roof } : undefined,
+    wings: c.wings,
+    garden: asIs.garden.filter((g) => !c.removePlants?.includes(g.id)),
+    site: { ...asIs.site, surfaces: asIs.site.surfaces.map((s) => (s.kind === 'pond' && c.pond ? { ...s, at: c.pond } : s)) },
     exterior: {
       ...e,
       ground: e.ground - lift,
-      terrace: { ...e.terrace, steps: { ...e.terrace.steps, count: c.terraceSteps ?? e.terrace.steps.count } },
+      terrace: { ...e.terrace, ...c.terrace, steps: { ...e.terrace.steps, count: c.terraceSteps ?? e.terrace.steps.count } },
     },
   }
 }
@@ -149,7 +162,19 @@ const treeGap = (nx: number) => {
   if (t.kind !== 'tree') return 0
   return Math.hypot(t.at[0] - (nx + OUT), t.at[1] + OUT) - t.trunk / 2
 }
+/** From the trunk of the big tree to the nearest point of a plan rectangle (outer faces). */
+const treeToRect = (x0: number, x1: number, y0: number, y1: number) => {
+  const t = asIs.garden.find((g) => g.kind === 'tree')!
+  if (t.kind !== 'tree') return 0
+  return Math.hypot(Math.max(x0 - t.at[0], 0, t.at[0] - x1), Math.max(y0 - t.at[1], 0, t.at[1] - y1)) - t.trunk / 2
+}
+/** Area in m² with a decimal comma, from mm × mm. */
+const m2c = (a: number, b: number) => (Math.round((a * b) / 1e5) / 10).toFixed(1).replace('.', ',')
 const m1 = (mm: number) => (mm / 1000).toFixed(1).replace('.', ',')
+
+// Which way each side faces, from the owner's compass reading of the front door.
+const F = facing(asIs)
+const toward = (deg: number) => `${compassLong(deg)} (${compassShort(deg)})`
 
 const prop = (w: Wall): Wall => ({ ...w, openings: w.openings.map((o) => ({ ...o, widthSource: 'proposed', placeSource: 'proposed', heightSource: 'proposed' })) })
 
@@ -229,13 +254,13 @@ const a: Variant = {
   title: 'Tilbygg i to etasjer',
   summary: 'Ny rett trapp fra gangen. Kjøkken og bad blir der de er. Tilbygg i to etasjer: større stue, kontor, nytt soverom. Kjellertrapp innenfra.',
   changes: [
-    `Tilbygg ${m1(EXT_A)} m mot sør i to etasjer, ca. ${area(EXT_A)} m² per etasje. Bare tørre rom i tilbygget.`,
+    `Tilbygg ${m1(EXT_A)} m på badegavlen, som vender mot ${toward(F.bathGable)}, i to etasjer, ca. ${area(EXT_A)} m² per etasje. Bare tørre rom i tilbygget.`,
     ...CORE_CHANGES,
     '1. etasje i tilbygget: stua utvides (3,3 m åpning i gamle gavl) med dør til hagen, og et kontor/gjesterom ved siden av badet.',
     '2. etasje i tilbygget: loftstua utvides, og et nytt soverom. Det gamle kontorvinduet blir innvendig, så badet oppe får takvindu.',
     'Kjeller: gulvet graves ned ca. 45 cm til ca. 2,30 m, med ny drenering og membran. Ny kjellertrapp innenfra, under hovedtrappa, med dør fra stua (i dag en 69 cm dør under trappa).',
     'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe), gamle gavl (stue, loftstue).',
-    `Stammen på treet sørøst står ca. ${m1(treeGap(NA))} m fra hjørnet av tilbygget.`,
+    `Stammen på det store treet står ca. ${m1(treeGap(NA))} m fra hjørnet av tilbygget.`,
   ],
   house: build({
     length: NA,
@@ -287,35 +312,32 @@ const PIT = { x0: 7000, x1: X, y0: Y + OUT, y1: Y + OUT + 1100 }
 const b: Variant = {
   id: 'b',
   name: 'Forslag B',
-  title: 'Tilbygg i én etasje med takterrasse',
-  summary: 'Samme kjerne som A: ny rett trapp, kjøkken og bad på samme sted. Tilbygg bare i 1. etasje, takterrasse fra loftstua. Huset løftes, ny kjellerinngang fra hagen.',
+  title: 'Tilbygg i én etasje med sedumtak',
+  summary: 'Samme kjerne som A: ny rett trapp, kjøkken og bad på samme sted. Tilbygg bare i 1. etasje, med sedumtak. Huset løftes, ny kjellerinngang fra hagen.',
   changes: [
-    `Tilbygg ${m1(EXT_B)} m mot sør i én etasje, ca. ${area(EXT_B)} m². Rimeligere enn to etasjer: taket over 2. etasje røres ikke.`,
+    `Tilbygg ${m1(EXT_B)} m på badegavlen (${compassShort(F.bathGable)}) i én etasje, ca. ${area(EXT_B)} m². Rimeligere enn to etasjer: taket over 2. etasje røres ikke.`,
     ...CORE_CHANGES,
     'Tilbygget: stua utvides (3,3 m åpning i gamle gavl) med dør til hagen, og et kontor/soverom ved siden av badet. Det erstatter kontoret oppe, som blir bad.',
-    'Takterrasse på tilbygget, med dør fra loftstua. Badet oppe beholder vinduet i gavlen.',
+    `Flatt sedumtak på tilbygget. En takterrasse her ville vendt mot ${toward(F.bathGable)} og fått bare morgensol, så den er tatt ut. Uteplassen er terrassen på hagesida, som vender mot ${toward(F.garden)}. Badet oppe beholder vinduet i gavlen.`,
     'Kjeller: huset løftes ca. 40 cm til ca. 2,25 m, med ny drenering. Ny utvendig kjellernedgang på hagesida, der terrenget er lavest. Flere trinn opp til inngang og terrasse.',
     'Under trappa i stua: bod.',
     'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe), gamle gavl (stue).',
-    `Stammen på treet sørøst står ca. ${m1(treeGap(NB))} m fra hjørnet av tilbygget: røtter og fundament må vurderes.`,
+    `Stammen på det store treet står ca. ${m1(treeGap(NB))} m fra hjørnet av tilbygget: røtter og fundament må vurderes.`,
   ],
   house: build({
     length: NB,
     storeys: ['1'],
+    roof: 'sedum',
     lift: 400,
     terraceSteps: 8,
     removeWalls: CORE.removeWalls,
-    removeOpenings: [...CORE.removeOpenings, 'V-loftstue'],
+    removeOpenings: CORE.removeOpenings,
     editOpenings: CORE.editOpenings,
     addOpenings: {
       ...CORE.openings,
       'w1-south': [beamed(door({ id: 'A-stue', from: 3500, width: 3300, leaf: false }))],
       'n1-east': [opening(window_({ id: 'V-kontor-ost', from: S0 + 1200, width: 1200, sill: 900, height: 1155 }))],
       'n1-west': [opening(door({ id: 'D-hage', from: S0 + 1200, width: 1000, hinge: 'start', swing: 1 }))],
-      'w2-south': [
-        opening(door({ id: 'D-takterrasse', from: 4500, width: 900, hinge: 'start', swing: -1 })),
-        opening(window_({ id: 'V-loft-terrasse', from: 5600, width: 900, sill: 700, height: 1150 })),
-      ],
     },
     addWalls: [
       bathWall,
@@ -340,6 +362,212 @@ const b: Variant = {
   }),
 }
 
-export const VARIANTS: Variant[] = [a, b]
+// ---- C, D, E: a low wing on the sunny side, after the owner's compass reading ----
+// From byggeskikk guides (Tønsberg, Sarpsborg): a wing should be lower and narrower than the house and
+// stand back from its corners, so the old house still reads; a gable house is not widened, but a long
+// side can take a low lean-to; a big addition is joined with a set-back link. All three keep the shared
+// core (stair, kitchen and bath where they are, one big upstairs bath) and dig the basement out.
+
+const DUG = { height: 2300, change: 'gravd ned ca. 45 cm' }
+const INSIDE_CELLAR: BasementStair = {
+  outline: [[ST.x0, ST.y0], [ST.x1, ST.y0], [ST.x1, STY1], [ST.x0, STY1]],
+  down: [0, -1], steps: 14, outside: false, label: 'Kjellertrapp under, ned fra stua',
+}
+const cellarDoor = () => stairCase(door({ id: 'D-kjeller-ny', from: ST.x0 + 50, width: 800, hinge: 'start', swing: 1 }))
+const upstairs = (guest = 'Gjesterom') => [
+  keep('gang-2'), keep('gjesterom', guest), keep('hovedsoverom'), { ...keep('loftstue', 'Loftstue og trappegalleri'), label: [4750, 5400] as Pt }, ...bath2,
+]
+const shared = {
+  removeWalls: CORE.removeWalls,
+  stairs: STAIRS,
+  beams: [bathBeam],
+  items: BATH_ITEMS,
+  basement: DUG,
+  basementStair: INSIDE_CELLAR,
+}
+const FRONT = Y + OUT // outer face of the garden wall
+
+// C: a lean-to garden room along the sunny garden side, in front of the stue.
+const CW = { x0: 3830, x1: X + OUT - 600, depth: 3200 }
+const c: Variant = {
+  id: 'c',
+  name: 'Forslag C',
+  title: 'Hagestue med pulttak mot sola',
+  summary: `Lav hagestue med pulttak langs hagesida, som vender mot ${compassShort(F.garden)} og har sol det meste av dagen. Stua åpnes mot den; terrassen flyttes foran spisestua.`,
+  changes: [
+    `Hagestue på ca. ${m2c(CW.x1 - CW.x0 - 2 * OUT, CW.depth - OUT)} m² langs hagesida (${toward(F.garden)}): lavt pulttak under takfoten, store vinduer og dør ut. Trukket 60 cm inn fra hjørnet, så husets form står fram.`,
+    'Stua (i dag TV-stua) åpnes mot hagestua med en 3,9 m åpning med bjelke. Terrassedøra og stuevinduet går inn i åpningen.',
+    'Terrassen flyttes foran spisestua, inntil hagestua, i ly og med sol. Ny terrassedør fra spisestua.',
+    ...CORE_CHANGES,
+    'Kontoret oppe blir bad, så gjesterommet blir kontor/gjesterom.',
+    'Kjeller: gulvet graves ned ca. 45 cm til ca. 2,30 m, med drenering og membran. Kjellertrapp innenfra, under hovedtrappa, med dør fra stua.',
+    'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe), stue–hagestue.',
+    'Byggeskikk: et saltakshus bør ikke gjøres bredere, men et lavt pulttak på langsida er en vanlig og underordnet løsning.',
+  ],
+  house: build({
+    length: X,
+    storeys: [],
+    ...shared,
+    removeOpenings: [...CORE.removeOpenings, 'D-terrasse', 'V-tvstue', 'V-spisestue'],
+    editOpenings: CORE.editOpenings,
+    addOpenings: {
+      ...CORE.openings,
+      'w1-west': [
+        beamed(door({ id: 'A-hagestue', from: 4900, width: 3900, leaf: false })),
+        opening(door({ id: 'D-spisestue', from: 900, width: 1000, hinge: 'start', swing: 1 })),
+        opening(window_({ id: 'V-spisestue-ny', from: 2100, width: 1200, sill: 770, height: 1155 })),
+      ],
+    },
+    addWalls: [
+      bathWall,
+      ...cellarDoor(),
+      prop(alongX('1', 'wing-c-front', [FRONT + CW.depth - OUT, FRONT + CW.depth], [CW.x0 + OUT, CW.x1 - OUT], {
+        outside: 1,
+        openings: [
+          window_({ id: 'V-hagestue-1', from: 4400, width: 1800, sill: 450, height: 1750 }),
+          door({ id: 'D-hagestue', from: 6450, width: 1000, hinge: 'start', swing: 1 }),
+          window_({ id: 'V-hagestue-2', from: 7700, width: 1100, sill: 450, height: 1750 }),
+        ],
+      })),
+      prop(alongY('1', 'wing-c-n', [CW.x0, CW.x0 + OUT], [FRONT, FRONT + CW.depth], {
+        outside: 1, openings: [door({ id: 'D-hagestue-terrasse', from: FRONT + 600, width: 900, hinge: 'end', swing: 1 })],
+      })),
+      prop(alongY('1', 'wing-c-s', [CW.x1 - OUT, CW.x1], [FRONT, FRONT + CW.depth], {
+        outside: -1, openings: [window_({ id: 'V-hagestue-morgen', from: FRONT + 900, width: 1200, sill: 700, height: 1300 })],
+      })),
+    ],
+    wings: [{ id: 'hagestue', min: [CW.x0, FRONT], max: [CW.x1, FRONT + CW.depth], roof: { kind: 'pent', falls: 'y+', high: 3450, low: 2700 } }],
+    terrace: { x: [300, CW.x0 - 200], depth: 4000 },
+    rooms: [...kitchen, room('hagestue', '1', 'Hagestue', [6500, FRONT + 1500], 'laminate'), ...upstairs('Kontor / gjesterom')],
+  }),
+}
+
+// D: a low wing off the bath gable for morning sun, joined by a glazed link set back from both long sides.
+const LK = { x0: X + OUT, x1: X + OUT + 1600, y0: 2600, y1: 5000 }
+const DW = { x0: LK.x1, x1: LK.x1 + 4200, y0: 1000, y1: 6600, mid: 3750 }
+const d: Variant = {
+  id: 'd',
+  name: 'Forslag D',
+  title: 'Lav fløy med mellomgang mot morgensola',
+  summary: `Lav fløy med saltak på badegavlen (${compassShort(F.bathGable)}), koblet med en smal mellomgang. Soverom og kontor med morgensol; huset beholder formen.`,
+  changes: [
+    `Fløy på ca. ${m2c(DW.x1 - DW.x0 - 2 * OUT, DW.y1 - DW.y0 - 2 * OUT)} m² ved badegavlen (${toward(F.bathGable)}): lavere og smalere enn huset, samme takvinkel. Soverom og kontor/gjesterom, begge med vindu mot morgensola.`,
+    `Mellomgang på 1,6 m med glassdør ut mot hagen (${compassShort(F.garden)}). Den står trukket inn fra begge langsidene, så det gamle huset leses som før.`,
+    'Fra stua (i dag TV-stua) går en 1,4 m åpning med bjelke gjennom gavlen til mellomgangen.',
+    ...CORE_CHANGES,
+    'Soverom på bakkeplan rett ved badet: huset kan brukes på ett plan senere.',
+    'Kjeller: gulvet graves ned ca. 45 cm til ca. 2,30 m, med drenering og membran. Kjellertrapp innenfra, under hovedtrappa, med dør fra stua.',
+    'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe), stue–mellomgang.',
+    `Stammen på det store treet står ca. ${m1(treeToRect(DW.x0, DW.x1, DW.y0, DW.y1))} m fra fløyen.`,
+  ],
+  house: build({
+    length: X,
+    storeys: [],
+    ...shared,
+    removeOpenings: CORE.removeOpenings,
+    editOpenings: CORE.editOpenings,
+    addOpenings: {
+      ...CORE.openings,
+      'w1-south': [beamed(door({ id: 'A-fløy', from: 3300, width: 1400, leaf: false }))],
+    },
+    addWalls: [
+      bathWall,
+      ...cellarDoor(),
+      prop(alongX('1', 'wing-d-link-n', [LK.y0, LK.y0 + OUT], [LK.x0, LK.x1], { outside: -1 })),
+      prop(alongX('1', 'wing-d-link-s', [LK.y1 - OUT, LK.y1], [LK.x0, LK.x1], {
+        outside: 1, openings: [door({ id: 'D-mellomgang', from: LK.x0 + 300, width: 900, hinge: 'start', swing: 1 })],
+      })),
+      prop(alongY('1', 'wing-d-near', [DW.x0, DW.x0 + OUT], [DW.y0, DW.y1], {
+        outside: 1,
+        openings: [
+          door({ id: 'D-soverom-fløy', from: 2900, width: 800, hinge: 'start', swing: -1 }),
+          door({ id: 'D-kontor-fløy', from: 3950, width: 800, hinge: 'end', swing: -1 }),
+        ],
+      })),
+      prop(alongY('1', 'wing-d-far', [DW.x1 - OUT, DW.x1], [DW.y0, DW.y1], {
+        outside: -1,
+        openings: [
+          window_({ id: 'V-soverom-fløy', from: 1700, width: 1400, sill: 800, height: 1200 }),
+          window_({ id: 'V-kontor-fløy', from: 4500, width: 1400, sill: 800, height: 1200 }),
+        ],
+      })),
+      prop(alongX('1', 'wing-d-n', [DW.y0, DW.y0 + OUT], [DW.x0 + OUT, DW.x1 - OUT], { outside: -1 })),
+      prop(alongX('1', 'wing-d-s', [DW.y1 - OUT, DW.y1], [DW.x0 + OUT, DW.x1 - OUT], {
+        outside: 1, openings: [window_({ id: 'V-kontor-hage', from: DW.x0 + 1100, width: 1800, sill: 600, height: 1400 })],
+      })),
+      prop(alongX('1', 'wing-d-mid', [DW.mid, DW.mid + 100], [DW.x0 + OUT, DW.x1 - OUT])),
+    ],
+    wings: [
+      { id: 'mellomgang', min: [LK.x0, LK.y0], max: [LK.x1, LK.y1], roof: { kind: 'flat', top: 2750 } },
+      { id: 'fløy', min: [DW.x0, DW.y0], max: [DW.x1, DW.y1], roof: { kind: 'gable', ridge: 'x', eave: 2650, pitch: asIs.exterior.pitch } },
+    ],
+    rooms: [
+      ...kitchen,
+      room('mellomgang', '1', 'Mellomgang', [(LK.x0 + LK.x1) / 2, (LK.y0 + LK.y1) / 2], 'tile'),
+      room('soverom-1', '1', 'Soverom (fløy)', [(DW.x0 + DW.x1) / 2, (DW.y0 + DW.mid) / 2], 'pine'),
+      room('kontor-1', '1', 'Kontor / gjesterom', [(DW.x0 + DW.x1) / 2, (DW.mid + DW.y1) / 2], 'laminate'),
+      ...upstairs(),
+    ],
+  }),
+}
+
+// E: the kitchen grows out through the kitchen gable into a low wing with evening sun and a door to the garden.
+const EW = { x0: -OUT - 2800, x1: -OUT, y0: 600, y1: Y + OUT - 600 }
+const e: Variant = {
+  id: 'e',
+  name: 'Forslag E',
+  title: 'Kjøkkenfløy mot kveldssola',
+  summary: `Kjøkkenet vokser ut gjennom kjøkkengavlen (${compassShort(F.kitchenGable)}) i en lav fløy med pulttak: spiseplass med kveldssol og dør til hagen. Spisestua blir kontor.`,
+  changes: [
+    `Kjøkkenfløy på ca. ${m2c(EW.x1 - EW.x0 - OUT, EW.y1 - EW.y0 - 2 * OUT)} m² på kjøkkengavlen (${toward(F.kitchenGable)}): lavt pulttak under vinduene i 2. etasje, trukket 60 cm inn fra begge hjørnene.`,
+    'Kjøkkenet blir der rørene er, men åpnes 2,4 m (bjelke) mot fløyen, der det er plass til spisebord og mer benk. Kjøkkenvinduet i gavlen går inn i åpningen.',
+    `Dør fra fløyen ut mot hagen (${compassShort(F.garden)}) og terrassen, og vindu mot kveldssola.`,
+    'Spisestua blir kontor/gjesterom med vanlig dør mot kjøkkenet; ovnen fjernes, pipa blir.',
+    ...CORE_CHANGES.filter((t) => !t.startsWith('Kjøkkenet blir der det er')),
+    'Kjeller: gulvet graves ned ca. 45 cm til ca. 2,30 m, med drenering og membran. Kjellertrapp innenfra, under hovedtrappa, med dør fra stua.',
+    'Den store busken ved kjøkkengavlen må fjernes, og dammen flyttes ca. 1,4 m ut. Varmepumpa flyttes.',
+    'Bjelke: kjøkken–fløy, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe).',
+  ],
+  house: build({
+    length: X,
+    storeys: [],
+    ...shared,
+    removeOpenings: [...CORE.removeOpenings, 'V-kjokken'],
+    editOpenings: {},
+    addOpenings: {
+      ...CORE.openings,
+      'w1-north': [beamed(door({ id: 'A-kjøkkenfløy', from: 900, width: 2400, leaf: false }))],
+    },
+    addWalls: [
+      bathWall,
+      ...cellarDoor(),
+      prop(alongY('1', 'wing-e-far', [EW.x0, EW.x0 + OUT], [EW.y0, EW.y1], {
+        outside: 1,
+        openings: [
+          window_({ id: 'V-kjøkkenfløy', from: 1300, width: 1600, sill: 950, height: 1100 }),
+          window_({ id: 'V-spiseplass', from: 3700, width: 2200, sill: 500, height: 1600 }),
+        ],
+      })),
+      prop(alongX('1', 'wing-e-n', [EW.y0, EW.y0 + OUT], [EW.x0 + OUT, EW.x1], { outside: -1 })),
+      prop(alongX('1', 'wing-e-s', [EW.y1 - OUT, EW.y1], [EW.x0 + OUT, EW.x1], {
+        outside: 1,
+        openings: [
+          door({ id: 'D-kjøkkenfløy-hage', from: EW.x0 + 500, width: 1000, hinge: 'start', swing: 1 }),
+          window_({ id: 'V-kjøkkenfløy-sør', from: EW.x0 + 1700, width: 800, sill: 500, height: 1600 }),
+        ],
+      })),
+    ],
+    wings: [{ id: 'kjøkkenfløy', min: [EW.x0, EW.y0], max: [EW.x1, EW.y1], roof: { kind: 'pent', falls: 'x-', high: 3150, low: 2650 } }],
+    removePlants: ['busk'],
+    pond: [-5600, 2300],
+    rooms: [
+      keep('gang-1'), keep('bad'), keep('kjokken'), { ...keep('spisestue', 'Kontor / gjesterom') }, { ...keep('tv-stue', 'Stue'), label: [8150, 5500] as Pt },
+      room('kjokken-ny', '1', 'Kjøkken og spiseplass (fløy)', [(EW.x0 + EW.x1) / 2, 3600], 'laminate'),
+      ...upstairs(),
+    ],
+  }),
+}
+
+export const VARIANTS: Variant[] = [a, b, c, d, e]
 export const variantById = (id?: string) => VARIANTS.find((v) => v.id === id)
 export const VARIANT_NOTES = COMMON

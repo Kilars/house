@@ -10,9 +10,11 @@ import {
 import { treads } from '../geometry/stairs'
 import { storeyLength } from '../geometry/walls'
 import clip from 'polygon-clipping'
-import type { House, Item, Opening, Plant, Pt, StoreyId, Wall } from '../house/types'
+import type { House, Item, Opening, Plant, Pt, StoreyId, Wall, Wing } from '../house/types'
 import { plantShape, random } from './plants'
 import { groundAt } from '../geometry/terrain'
+import { planDir } from '../geometry/orientation'
+import { tiltedBox, wingRoofAt, wingSplits } from '../geometry/wings'
 import { boards, decking, tiles } from './textures'
 
 const FLOOR: Record<string, string> = {
@@ -95,6 +97,7 @@ function DoorModel({ o, w }: { o: Opening; w: Wall }) {
 
 /** Outer walls of the extension get green-tinted cladding, so the new part stands out. */
 const isNew = (h: House, w: Wall) => {
+  if (w.id.startsWith('wing-')) return true
   const x = h.extension
   const oldGable = w.a[0] === w.b[0] && w.a[0] === (x?.from ?? 0) + h.outerWall / 2
   return !!x && !oldGable && Math.min(w.a[0], w.b[0]) >= x.from - 1
@@ -207,6 +210,51 @@ function Rail({ line: inner, f }: { line: Pt[]; f: number }) {
   )
 }
 
+/** A low wing: plinth, the wall tops filled up to its roof, and the roof with eaves on its free sides. */
+function WingModel({ h, w, roof }: { h: House; w: Wing; roof: boolean }) {
+  const parts = useMemo(() => {
+    const t = h.outerWall
+    const e = h.exterior
+    const [x0, y0] = w.min
+    const [x1, y1] = w.max
+    const house = { x0: -t, y0: -t, x1: h.inner.x + t, y1: h.inner.y + t }
+    // Sides against the house get no eaves.
+    const near = (a: number, b: number) => Math.abs(a - b) < 2
+    const free = { xm: !near(x0, house.x1), xp: !near(x1, house.x0), ym: !near(y0, house.y1), yp: !near(y1, house.y0) }
+    const o = w.roof.kind === 'flat' ? 120 : 350
+    const [ox0, ox1, oy0, oy1] = [x0 - (free.xm ? o : 0), x1 + (free.xp ? o : 0), y0 - (free.ym ? o : 0), y1 + (free.yp ? o : 0)]
+    const at = (x: number, y: number) => wingRoofAt(w, x, y)
+    const cells = (xa: number, xb: number, ya: number, yb: number, f: (a: number, b: number, c: number, d: number) => THREE.BufferGeometry) => {
+      const { xs, ys } = wingSplits(w)
+      const cut = (v: number[], a: number, b: number) => [a, ...v.filter((q) => q > a && q < b), b]
+      const X = cut(xs, xa, xb)
+      const Y = cut(ys, ya, yb)
+      const out: THREE.BufferGeometry[] = []
+      for (let i = 0; i + 1 < X.length; i++) for (let j = 0; j + 1 < Y.length; j++) out.push(f(X[i], X[i + 1], Y[j], Y[j + 1]))
+      return out
+    }
+    const thick = w.roof.kind === 'flat' ? 260 : ROOF_THICKNESS
+    const slab = cells(ox0, ox1, oy0, oy1, (a, b, c, d) => tiltedBox(a, b, c, d, (x, y) => at(x, y) + thick, at))
+    const wall = h.storeyHeight['1']
+    const strips: [number, number, number, number][] = [[x0, x1, y0, y0 + t], [x0, x1, y1 - t, y1], [x0, x0 + t, y0, y1], [x1 - t, x1, y0, y1]]
+    const infill = strips.flatMap(([a, b, c, d]) => cells(a, b, c, d, (p, q, r, s) => tiltedBox(p, q, r, s, at, () => wall)))
+    const g = e.ground
+    return { slab, infill, plinth: [[x0 + 30, g - 200, y0 + 30], [x1 - 30, e.claddingBottom, y1 - 30]] as [Vec, Vec], edge: [[x0 + 2, e.claddingBottom, y0 + 2], [x1 - 2, -4, y1 - 2]] as [Vec, Vec] }
+  }, [h, w])
+  return (
+    <>
+      <Box min={parts.plinth[0]} max={parts.plinth[1]} color={CONCRETE} />
+      <Box min={parts.edge[0]} max={parts.edge[1]} color="#f1efe8" />
+      {roof && parts.infill.map((g, i) => <Solid key={`i${i}`} geometry={g} color={NEW} />)}
+      {roof && parts.slab.map((g, i) => (
+        <mesh key={`r${i}`} geometry={g} castShadow receiveShadow>
+          <meshStandardMaterial color={w.roof.kind === 'flat' ? '#6d7a5a' : '#8e4a3c'} roughness={0.8} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
 /** Railing round the flat roof of a one-storey extension, with a deck on it. */
 function RoofTerrace({ h }: { h: House }) {
   const x = h.extension
@@ -214,6 +262,7 @@ function RoofTerrace({ h }: { h: House }) {
   const f = h.exterior.upperFloor
   const t = h.outerWall
   const [x0, x1, y0, y1] = [x.from + t, x.to + t - 40, -t + 40, h.inner.y + t - 40]
+  if (x.roof === 'sedum') return <Box min={[x0, f - 4, y0]} max={[x1, f + 120, y1]} color="#76875f" />
   return (
     <>
       <Box min={[x0, f - 4, y0]} max={[x1, f + 40, y1]} color="#8f7466" />
@@ -513,6 +562,13 @@ function groundTexture(h: House) {
   return tex
 }
 
+/** Early-afternoon sun from the south-south-west (bearing 215°, 35° up), so the garden side is lit as it is. */
+function sunAt(h: House): Vec {
+  const [dx, dy] = planDir(h, 215)
+  const [r, up] = [27, 35 * (Math.PI / 180)]
+  return [dx * Math.cos(up) * r, Math.sin(up) * r, dy * Math.cos(up) * r]
+}
+
 /** Sloping ground: a grid of about 0.8 m shaped by `groundAt`, with the surfaces painted on. */
 function Ground({ h }: { h: House }) {
   const { geometry, stones } = useMemo(() => {
@@ -683,7 +739,7 @@ export default function House3D(props: {
       <fog attach="fog" args={['#e9ebe6', 45, 95]} />
       <hemisphereLight args={['#f4f7fb', '#aaa694', 2.1]} />
       <directionalLight
-        position={[17, 16, 13]} intensity={2.1} color="#fff3df" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+        position={sunAt(h)} intensity={2.1} color="#fff3df" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
         shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-camera-far={60}
       />
       <Rig open={storey !== 'all'} />
@@ -714,6 +770,7 @@ export default function House3D(props: {
         {visible('2') && <><Solid geometry={upperSlab} color="#f1efe8" /><HatchRail h={h} /><RoofTerrace h={h} /></>}
         {interior && h.items.filter((i) => visible(i.storey)).map((i) => <ItemModel key={i.id} i={i} floor={level(i.storey)} />)}
         <Outside h={h} />
+        {(h.wings ?? []).map((w) => <WingModel key={w.id} h={h} w={w} roof={visible('2')} />)}
         {storey === 'all' && <Roof h={h} />}
       </group>
 

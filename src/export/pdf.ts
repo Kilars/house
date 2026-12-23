@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf'
+import { planDir } from '../geometry/orientation'
 import type { House, Pt } from '../house/types'
 import { LAYER_NAMES, type Layer, type Prim, type StoreyDrawing } from './drawing'
 import type { ExportInfo } from './index'
@@ -119,13 +120,17 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
   doc.setFontSize(8)
   for (let i = 0; i <= 3; i++) doc.text(`${i}${i === 3 ? ' m' : ''}`, left + (i * 1000) / SCALE, y + 6, { align: 'center' })
 
-  // North: plan x runs north to south, left to right, so north is to the left.
-  const nx = left + width - 8
+  // North arrow, turned to the real compass (plan x runs left to right, y down, as on screen).
+  const [cx, cy] = [left + width - 6, y + 1]
+  const [ux, uy] = planDir(h, 0)
+  const pt = (along: number, across: number): [number, number] => [cx + ux * along - uy * across, cy + uy * along + ux * across]
+  const [tip, b1, b2] = [pt(6, 0), pt(-4, 3.5), pt(-4, -3.5)]
   doc.setFillColor(...INK)
-  doc.triangle(nx - 7, y + 1, nx + 3, y - 2.5, nx + 3, y + 4.5, 'F')
+  doc.triangle(tip[0], tip[1], b1[0], b1[1], b2[0], b2[1], 'F')
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
-  doc.text('N', nx - 11, y + 2.6)
+  const [tx, ty] = pt(10, 0)
+  doc.text('N', tx, ty + 1.3, { align: 'center' })
 
   y += 16
   doc.setFont('helvetica', 'normal')

@@ -73,6 +73,25 @@ Threads read:
 - https://byggebolig.no/oppgraderinger-oppussing/huset-fra-1953-med-drommeutsikten?all=all
 - https://byggebolig.no/innspill-pa-din-planlosning/trenger-rad-til-ny-planlosning-pa-enebolig/msg969447
 
+## Restoration and byggeskikk guides (2026-12-24, round 3)
+
+14. **A wing must be subordinate:** lower and narrower than the house, set back from its corners so the old corners and gables
+    stay free, with the same roof pitch, windows, cladding and details. (Byggeskikkveileder for Tønsberg; Sarpsborg, Opsund.)
+    → D's wing is lower and narrower, same pitch; C and E stand 60 cm in from the corners.
+15. **A bigger addition: a separate wing joined by a smaller link, set back from the main facade.** (Tønsberg.) → D.
+16. **Do not widen a gable-roofed house; put additions on the least exposed side. Small additions may have a lean-to (pulttak).**
+    (Sarpsborg.) → C and E are lean-tos below the eaves and the upper windows.
+17. **Space can often be found inside the house first** (loft, swapping rooms). (Tønsberg.) → E turns the spisestue into an office.
+18. **Keep the roof form and the old windows and cladding; repair before replacing; find draughts before insulating, and keep
+    the walls diffusion-open.** (Klikk, *Slik beholder du husets sjel*.) Not drawn; a note for the renovation itself.
+19. **Sun decides where the garden room goes** (byggebolig.no, extension threads). → The garden side faces SSW: C puts the new
+    room there, and B's roof terrace (ESE) was dropped.
+
+Guides read:
+- https://www.tonsberg.kommune.no/_f/p1/i541d302c-66fa-4dd5-821b-37838b5c2eb5/byggeskikkveileder-for-tonsberg.pdf
+- https://www.sarpsborg.com/globalassets/dokumenter/byggesak-og-teknisk/byggesak/27-byggeskikkveileder-for-opsund.pdf
+- https://www.klikk.no/bolig/arkitektur/slik-beholder-du-husets-sjel-2287935
+
 Sources read:
 - https://buildingadvisor.com/design/space-planning-a-cape-add-on
 - https://finehomebuilding.com/1998/11/01/small-addition-big-improvement

@@ -35,7 +35,15 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
   the loftstue; kitchen and downstairs bath stay where their pipes are; the upstairs bath is the toilet plus the office over the
   downstairs bath; the extension holds only dry rooms. Ideas and sources in `02-processed/inspiration.md`.
 - A: two-storey extension 3.0 m, basement dug down, stair to the basement inside under the main stair.
-- B: one-storey extension 3.6 m with a roof terrace, house lifted, basement door outdoors on the garden side.
+- B: one-storey extension 3.6 m with a sedum roof (the roof terrace was dropped: it faced ESE, morning sun only), house lifted, basement door outdoors on the garden side.
+- Orientation (2026-12-24): the owner read the front door at NNE by compass. So the garden faces SSW (the sunny side), the bath
+  gable ESE (morning), the kitchen gable WNW (evening). `site.entrance` = 22.5°; the north arrows, the 3D sun (215°, 35° up),
+  the section labels and the proposal texts follow it. Code keeps the old side names.
+- Third round, C–E (2026-12-24): a low one-storey wing (`House.wings`, walls named `wing-…`) on the sunny sides, after byggeskikk
+  guides: lower and narrower than the house, set back from the corners, a link for a bigger wing, a lean-to on a long side.
+  C: lean-to garden room on the garden side (SSW), terrace moved in front of the spisestue. D: gabled wing off the bath gable
+  (ESE) through a set-back glazed link, bedroom and office. E: lean-to kitchen wing off the kitchen gable (WNW, evening sun);
+  the spisestue becomes an office; the big shrub goes and the pond moves. All keep the shared core and dig the basement.
 - `House.extension` marks the new part (green on the plans and the 3D cladding, layer TILBYGG in the exports);
   without storey 2 the upper floor and the roof stop at the old gable. `House.basementStair` draws the new way down.
 - Rejected for the stair: in today's bath (cut off from the entrance, and moves a bath); in the extension (far from the

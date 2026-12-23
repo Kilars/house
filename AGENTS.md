@@ -24,7 +24,7 @@ src/route.ts            all view state is in the URL hash, e.g. #/plan/2/loftstu
 02-processed/           transcribed measurements, video notes, open questions
 ```
 
-Plan axes: x runs north→south (0..9570), y runs east (entrance)→west (garden) (0..7190). The origin is the inside north-east corner and outer walls are 200 thick. In three.js, world x = plan x, y is up, z = plan y, units m (`M` = 0.001). Rooms are not stored: they are found from the walls around a seed point.
+Plan axes: x runs north→south (0..9570), y runs east (entrance)→west (garden) (0..7190). These side names are the model's own and are kept in code; the real compass is `site.entrance` (the front door faces NNE), and `src/geometry/orientation.ts` turns plan directions into bearings and Norwegian names. Use it for any direction shown to people. The origin is the inside north-east corner and outer walls are 200 thick. In three.js, world x = plan x, y is up, z = plan y, units m (`M` = 0.001). Rooms are not stored: they are found from the walls around a seed point.
 
 ## Checks before you push
 ```

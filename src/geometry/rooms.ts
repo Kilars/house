@@ -61,7 +61,8 @@ export const headroomRun = (r: Room, s: Room['slopes'][number]) =>
 
 /** Finds each room as the open area around its seed. Remove a wall and two rooms become one. */
 export function findRooms(h: House, storey: StoreyId): RoomShape[] {
-  const open = clip.difference([rect([0, 0], [h.inner.x, h.inner.y])], solidArea(h, storey))
+  const wings = storey === '1' ? (h.wings ?? []).map((w): Polygon => [rect(w.min, w.max)]) : []
+  const open = clip.difference(clip.union([rect([0, 0], [h.inner.x, h.inner.y])], ...wings), solidArea(h, storey))
   return h.rooms.filter((r) => r.storey === storey).map((room) => {
     const found = open.find((p) => contains(p[0] as Pt[], room.seed))
     if (!found) throw new Error(`No open area around ${room.name}`)

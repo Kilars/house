@@ -35,8 +35,8 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     expect(h.solids.some((s) => s.id === 'pipe-1')).toBe(true)
   })
 
-  it('extends the house south and marks new openings in old walls with a beam', () => {
-    expect(h.inner.x).toBeGreaterThan(asIs.inner.x)
+  it('adds space (an extension or a wing) and marks new openings in old walls with a beam', () => {
+    expect(h.inner.x > asIs.inner.x || (h.wings?.length ?? 0) > 0).toBe(true)
     const old = new Set(asIs.walls.map((w) => w.id))
     const beams = h.walls.filter((w) => old.has(w.id)).flatMap((w) => w.openings.filter((o) => o.beam))
     expect(beams.length).toBeGreaterThan(0)
@@ -73,7 +73,12 @@ describe.each(VARIANTS)('$name: $title', (v) => {
 
   it('has a new way into the basement and marks the extension', () => {
     expect(h.basementStair).toBeDefined()
-    expect(h.extension?.to).toBe(h.inner.x)
+    if (h.extension) expect(h.extension.to).toBe(h.inner.x)
+    else expect(h.wings?.length).toBeGreaterThan(0)
+  })
+
+  it('puts no roof terrace where it gets only morning sun', () => {
+    if (h.extension && !h.extension.storeys.includes('2')) expect(h.extension.roof).toBe('sedum')
   })
 
   it('exports', () => {

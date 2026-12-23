@@ -5,7 +5,9 @@ import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/ro
 import { treads } from '../geometry/stairs'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Pt, Room, StoreyId } from '../house/types'
-import { BasementStairMark, BeamMark, RemovedWallBeams, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
+import { northRotation, planDir } from '../geometry/orientation'
+import { extent } from '../geometry/wings'
+import { BasementStairMark, BeamMark, RemovedWallBeams, WingMarks, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
 
 /** Floor finishes, as SVG patterns in mm. */
 function Patterns() {
@@ -158,12 +160,13 @@ function Outside({ h }: { h: House }) {
   )
 }
 
-function Compass({ x, y }: { x: number; y: number }) {
+function Compass({ x, y, h }: { x: number; y: number; h: House }) {
+  const [nx, ny] = planDir(h, 0)
   return (
     <g className="compass" transform={`translate(${x} ${y})`}>
       <circle r={330} filter="url(#lift)" />
-      <path d="M-230 0L60 -95L20 0L60 95Z" />
-      <text x={-470} y={60} fontSize={170}>N</text>
+      <path d="M-230 0L60 -95L20 0L60 95Z" transform={`rotate(${northRotation(h)})`} />
+      <text x={nx * 470} y={ny * 470 + 60} fontSize={170} textAnchor="middle">N</text>
     </g>
   )
 }
@@ -213,7 +216,7 @@ export function PlanNice(props: {
   const pad = 1000
   const box = room
     ? [room.bounds.min[0] - pad, room.bounds.min[1] - pad, room.bounds.width + 2 * pad, room.bounds.depth + 2 * pad]
-    : storey === '1' ? [-700, -2500, h.inner.x + 1400, h.inner.y + 6300] : [-700, -800, h.inner.x + 1400, h.inner.y + 1600]
+    : (({ x0, y0, x1, y1 }) => storey === '1' ? [x0 - 700, -2500, x1 - x0 + 1400, Math.max(h.inner.y + 6300, y1 + 2500)] : [x0 - 700, -800, x1 - x0 + 1400, y1 - y0 + 1600])(extent(h))
   const inside = (i: Item) => !room || contains(room.outline, [(i.min[0] + i.max[0]) / 2, (i.min[1] + i.max[1]) / 2])
   const len = storeyLength(h, storey)
   const outer = d([[-t, -t], [len + t, -t], [len + t, h.inner.y + t], [-t, h.inner.y + t]])
@@ -239,6 +242,7 @@ export function PlanNice(props: {
       <g pointerEvents="none">
         {shapes.map((s) => <LowCeiling key={s.room.id} s={s} label={!room || s === room} />)}
         {!room && <ExtensionMark h={h} storey={storey} />}
+        {!room && <WingMarks h={h} storey={storey} />}
         <Stairs h={h} storey={storey} />
         {storey === '1' && <BasementStairMark h={h} />}
         {interior && h.items.filter((i) => i.storey === storey && inside(i)).map((i) => <Furniture key={i.id} i={i} label={!!room} />)}
@@ -266,7 +270,7 @@ export function PlanNice(props: {
         })}
         {room
           ? <><RoomSize s={room} /><OpeningTags h={h} s={room} /></>
-          : <Compass x={h.inner.x + 200} y={storey === '1' ? -1800 : -450} />}
+          : <Compass h={h} x={h.inner.x + 200} y={storey === '1' ? -1800 : -450} />}
       </g>
     </svg>
   )

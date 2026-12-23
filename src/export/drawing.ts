@@ -158,8 +158,15 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
     const [x0, x1, y0, y1] = [ext.from + t, ext.to + t, -t, h.inner.y + t]
     prims.push(
       { kind: 'poly', layer: 'TILBYGG', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true },
-      { kind: 'text', layer: 'TILBYGG', at: [(x0 + x1) / 2, built ? y0 - 300 : (y0 + y1) / 2], size: 200, text: built ? 'TILBYGG' : 'TAKTERRASSE', bold: true },
+      { kind: 'text', layer: 'TILBYGG', at: [(x0 + x1) / 2, built ? y0 - 300 : (y0 + y1) / 2], size: 200, text: built ? 'TILBYGG' : ext.roof === 'sedum' ? 'SEDUMTAK' : 'TAKTERRASSE', bold: true },
     )
+  }
+  for (const w of h.wings ?? []) {
+    const [x0, y0] = w.min
+    const [x1, y1] = w.max
+    const ground = storey === '1'
+    prims.push({ kind: 'poly', layer: 'TILBYGG', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, dashed: !ground })
+    if (!ground) prims.push({ kind: 'text', layer: 'TILBYGG', at: [(x0 + x1) / 2, (y0 + y1) / 2], size: 200, text: 'TAK', bold: true })
   }
   const cellar = h.basementStair
   if (cellar && storey === '1') {
@@ -191,7 +198,7 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
     storey,
     title: `${storey}. etasje`,
     prims,
-    min: [-1100, -1300],
-    max: [h.inner.x + t + 300, h.inner.y + t + 1000],
+    min: [Math.min(-1100, ...(h.wings ?? []).map((w) => w.min[0] - 300)), Math.min(-1300, ...(h.wings ?? []).map((w) => w.min[1] - 300))],
+    max: [Math.max(h.inner.x + t + 300, ...(h.wings ?? []).map((w) => w.max[0] + 300)), Math.max(h.inner.y + t + 1000, ...(h.wings ?? []).map((w) => w.max[1] + 300))],
   }
 }
