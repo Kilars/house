@@ -45,6 +45,34 @@ extended or rebuilt, to borrow ideas for forslag A and B.
 7. **Comfort rule for stairs:** 2 × rise + going = 620 ± 20 mm (older guidance to TEK, § 12-16).
    The proposals: 2 × 187 + 250 = 624 mm. Today: 2 × 220 + about 260 = 700 mm.
 
+## More ideas from byggebolig.no (2026-12-23, round 2)
+
+Owners' own threads, not checked by professionals; used only as ideas.
+
+8. **Attic bath under a slope:** WC and bathtub on the low side, where you sit or lie; basin on a
+   high wall; shower in the corner with full height, near the door rather than in the middle of the
+   room. A roof window over the basin and mirror. → Upstairs bath in A and B, fixtures drawn with
+   the interior on.
+9. **Join the rooms fully rather than with a door between them.** A wet room needs one unbroken
+   membrane over the whole floor, so a merged bath gets a new floor and membrane anyway. → The wall
+   between the toilet and the office comes out (beam in the ceiling); one bath of about 12 m².
+10. **Laundry where the plumbing is.** → Washer and dryer in the old toilet part of the upstairs bath.
+11. **A 60 cm wardrobe with sliding doors in the hall** where it can be seen from the rooms. → Text in
+    both proposals; the hall has room for it.
+12. **Shorten the wall beside a stair to open the room, and check headroom where the stair arrives.**
+    → Already done: the stair arrives in the loftstue under the dormer, 2.19 m headroom.
+13. **In the basement, put the laundry or utility room nearest the stair and the quiet rooms at the
+    far end.** Not drawn: the basement is not measured.
+
+Threads read:
+- https://byggebolig.no/arkitektur-planlosning-og-fasade/planlosning-pa-bad-i-2-etasje-skratak
+- https://byggebolig.no/bygge-nytt-pusse-opp/bygging-av-baderom-ufordringer-med-skrataklav-takhoyde
+- https://byggebolig.no/bad-vatrom-og-rorlegger/bad-pa-loftet
+- https://byggebolig.no/gulvkonstruksjon-vatrom/bygge-sammen-bad-og-toalett
+- https://byggebolig.no/innspill-pa-din-planlosning/sorlandet-planlosning-1-5etg-mansard-tak/msg137658
+- https://byggebolig.no/oppgraderinger-oppussing/huset-fra-1953-med-drommeutsikten?all=all
+- https://byggebolig.no/innspill-pa-din-planlosning/trenger-rad-til-ny-planlosning-pa-enebolig/msg969447
+
 Sources read:
 - https://buildingadvisor.com/design/space-planning-a-cape-add-on
 - https://finehomebuilding.com/1998/11/01/small-addition-big-improvement

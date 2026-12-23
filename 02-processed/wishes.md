@@ -38,4 +38,5 @@ The first A and B took each wish too literally. Wanted instead: one integrated p
 
 - **All walls are load-bearing** (the owner's assumption, not checked by an engineer). A variant that
   removes or opens a wall must say so and needs a beam; an engineer has to confirm.
-  Variants make new openings with a beam; they do not remove whole walls.
+  Variants make new openings with a beam; they do not remove whole walls, except where the owner asks:
+  the wall between the upstairs toilet and the office comes out so the bath is one big room (2026-12-23).

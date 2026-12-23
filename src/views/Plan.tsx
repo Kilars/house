@@ -101,6 +101,23 @@ export function CellarArrow() {
   )
 }
 
+/** A beam in the ceiling where a load-bearing wall was taken out: dashed line with 'bjelke'. */
+export function RemovedWallBeams({ h, storey }: { h: House; storey: StoreyId }) {
+  return (
+    <>
+      {(h.beams ?? []).filter((b) => b.storey === storey).map((b, i) => {
+        const [x, y] = [(b.a[0] + b.b[0]) / 2, (b.a[1] + b.b[1]) / 2]
+        return (
+          <g key={i} className="beam-line">
+            <path d={d([b.a, b.b])} />
+            <text className="beam-mark" x={x} y={y} fontSize={130} dy={45}>bjelke</text>
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
 /** 'bjelke' on a new opening in a load-bearing wall. */
 export function BeamMark({ w, o }: { w: Wall; o: Opening }) {
   if (!o.beam) return null
@@ -332,6 +349,7 @@ export function Plan(props: {
           o.type === 'door' ? <DoorSymbol key={o.id} w={w} o={o} /> : <WindowSymbol key={o.id} w={w} o={o} />))}
         {walls.flatMap((w) => w.openings.map((o) => <GuessMark key={`g${o.id}`} w={w} o={o} />))}
         {walls.flatMap((w) => w.openings.map((o) => <BeamMark key={`b${o.id}`} w={w} o={o} />))}
+        <RemovedWallBeams h={h} storey={storey} />
         {layer(!room || !interior, (room ? [room] : shapes).map((s) => <RoomLabel key={s.room.id} s={s} big={!!room} />))}
         {room
           ? <RoomDimensions h={h} s={room} />

@@ -64,8 +64,11 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     const bath = findRooms(h, '1').find((s) => s.room.id === 'bad')!
     const upper = findRooms(h, '2').find((s) => s.room.name === 'Bad 2. etg')!
     expect(contains(bath.outline, upper.room.seed)).toBe(true)
-    // The old toilet is part of the bathroom, not left as it was.
-    expect(h.rooms.find((r) => r.id === 'toalett')?.name).toMatch(/^Bad/)
+    // The old toilet and the office are one room: the wall between them is gone, with a beam.
+    expect(h.rooms.find((r) => r.id === 'toalett')).toBeUndefined()
+    expect(contains(upper.outline, [6000, 800])).toBe(true)
+    expect(upper.area).toBeGreaterThan(11.5)
+    expect(h.beams?.some((b) => b.storey === '2')).toBe(true)
   })
 
   it('has a new way into the basement and marks the extension', () => {

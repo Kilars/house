@@ -165,6 +165,7 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .plan .cellar text { fill: #3c474a; font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 35; }
 .legend .new { display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.1em; border: 2px solid #3d8a37; background: rgb(95 174 85 / 22%); }
 .legend .star { color: #b0412e; font-weight: 700; }
+.plan .beam-line path { fill: none; stroke: #7c3a30; stroke-width: 60; stroke-dasharray: 160 110; }
 .plan text.beam-mark { fill: #7c3a30; font-weight: 650; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
 .legend .beam { color: #7c3a30; font-weight: 650; }
 .plan text.guess-mark { fill: #b0412e; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 40; }

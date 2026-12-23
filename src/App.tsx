@@ -100,7 +100,7 @@ function RoomFacts({ s, house, sketch }: { s: RoomShape; house: House; sketch: b
       </ul>
       <p className="note">
         {sketch
-          ? 'Skisse. Nye rom, dører og vinduer er forslag. «Bjelke» betyr ny åpning i bærende vegg.'
+          ? 'Skisse. Nye rom, dører og vinduer er forslag. «Bjelke» betyr ny åpning i, eller uttatt, bærende vegg.'
           : 'Romstørrelse, takhøyde, bredder og plassering av dører og vinduer er målt. Det som er merket *, er anslått.'}
       </p>
     </section>
@@ -181,7 +181,7 @@ export function App() {
             {!room && (
               <p className="legend">
                 {variant && <span><i className="new" />tilbygg</span>}
-                {variant && <span><b className="beam">bjelke</b> ny åpning i bærende vegg</span>}
+                {variant && <span><b className="beam">bjelke</b> ny åpning i / uttatt bærende vegg</span>}
                 <span><b className="star">*</b> anslått, ikke målt</span>
                 <span>Mål er innvendige · veggtykkelse antatt</span>
               </p>

@@ -1,5 +1,5 @@
 import { alongX, alongY, asIs, door, OUT, window_, X, Y, type OpeningSpec } from './asis'
-import type { BasementStair, House, Opening, Pt, Room, Stairs, StoreyId, Wall } from './types'
+import type { BasementStair, Beam, House, Item, Opening, Pt, Room, Stairs, StoreyId, Wall } from './types'
 
 // Proposals (forslag): sketches built as changes on top of the house as it stands (asis.ts).
 // Every proposal has all the must-haves in 02-processed/wishes.md, worked into one plan:
@@ -63,6 +63,8 @@ interface Change {
   stairs: Stairs
   basement: House['basement']
   basementStair: BasementStair
+  beams?: Beam[]
+  items?: Item[]
   terraceSteps?: number
   lift?: number
 }
@@ -107,10 +109,11 @@ function build(c: Change): House {
     walls,
     solids: asIs.solids.filter((s) => !c.removeSolids?.includes(s.id)),
     rooms: c.rooms,
-    items: [],
+    items: c.items ?? [],
     stairs: c.stairs,
     basement: c.basement,
     basementStair: c.basementStair,
+    beams: c.beams,
     extension: { from: X, to: nx, storeys: c.storeys },
     exterior: {
       ...e,
@@ -175,29 +178,45 @@ const stairCase = (door_: Spec): Wall[] => [
   prop(alongX('1', 'n1-stair-end', [STY1, STY1 + 100], [ST.x0 - 100, ST.x1 + 100], { openings: [door_] })),
 ]
 
+// The upstairs bath: the wall between the toilet and the office comes out (a beam takes its load), so
+// the two become one room. A short new wall closes it off from the stair. Layout from owners' attic
+// baths on byggebolig.no: WC and bathtub under the low slope, basin on a high wall, shower in the full-height corner.
+const BATH_WALL = 6722.5
+const bathWall = alongY('2', 'n2-bath-stair', [6665, 6780], [1700, 3190])
+const bathBeam: Beam = { storey: '2', a: [BATH_WALL, 0], b: [BATH_WALL, 1700] }
+const fixture = (name: string, [x0, y0, x1, y1]: [number, number, number, number], height: number, color = '#f6f5f1'): Item => ({
+  id: `2-${name}`.toLowerCase().replaceAll(' ', '-'), storey: '2', kind: 'box', name, min: [x0, y0], max: [x1, y1], height, color,
+})
+const BATH_ITEMS: Item[] = [
+  fixture('WC', [6000, 0, 6400, 650], 800),
+  fixture('Badekar', [6900, 0, 8600, 750], 560),
+  fixture('Dusj', [8670, 2080, 9570, 3080], 40, '#cfd8da'),
+  fixture('Servant', [7200, 2580, 8400, 3080], 850),
+  fixture('Vaskemaskin og tørketrommel', [5300, 1050, 5950, 1700], 1700, '#e9e6df'),
+]
+
 const CORE = {
-  removeWalls: ['w1-basement'],
-  removeOpenings: ['D-kjeller', 'D11'],
+  removeWalls: ['w1-basement', 'w2-hall-office'],
+  removeOpenings: ['D-kjeller', 'D11', 'V-toalett'],
   editOpenings: { D6: { from: 400, width: 2900, leaf: false, beam: true } } as Record<string, Partial<Spec>>,
   openings: {
     'w1-hall-tv': [beamed(door({ id: 'A-trapp', from: ST.x0, width: ST.x1 - ST.x0, leaf: false }))],
     'w2-hall-loft': [beamed(door({ id: 'A-trapp-2', from: ST.x0, width: ST.x1 - ST.x0, leaf: false }))],
-    // Joins the toilet and the office into one bathroom.
-    'w2-hall-office': [beamed(door({ id: 'A-bad-2', from: 900, width: 750, height: 1900, leaf: false }))],
   } as Record<string, Spec[]>,
 }
 
 const CORE_CHANGES = [
   'Inngangen blir husets midtpunkt: ny rett trapp starter 1,6 m innenfor ytterdøra og går opp gjennom veggen til stua. 14 opptrinn på ca. 18,7 cm og inntrinn 25 cm (i dag 12 på ca. 22 cm, med vindeltrinn).',
-  'Gangen får tilbake gulvet under dagens trapp: ca. 1,9 × 3,1 m fritt foran kjøkkendøra og døra til stua, plass til garderobe.',
+  'Gangen får tilbake gulvet under dagens trapp: ca. 1,9 × 3,1 m fritt foran kjøkkendøra og døra til stua. Plass til en 60 cm dyp garderobe med skyvedører langs veggen.',
   'Oppe kommer trappa ut i loftstua under arken, med full takhøyde. Loftstua blir et lyst trappegalleri med dører til alle rom.',
   'Kjøkkenet blir der det er (rør og avløp blir), men åpnes mot spisestua med 2,9 m åpning. Ovnen i spisestua fjernes (pipa blir, for ovnen i TV-stua), så kjøkkenet kan vokse inn der.',
   'Badet i 1. etasje blir der det er og pusses opp.',
-  'Bad oppe: toalettet og kontoret slås sammen til ett bad på ca. 12 m². Kontoret ligger rett over badet i 1. etasje, så rørene går rett ned.',
+  'Bad oppe: veggen mellom toalettet og kontoret tas ut (bjelke i taket), så det blir ett stort bad på ca. 12 m², med inngang fra gangen der toalettdøra er i dag. Kontoret ligger rett over badet i 1. etasje, så rørene går rett ned.',
+  'Innredning som i loftsbad andre har bygget: WC og badekar under det lave skråtaket, der man sitter eller ligger; servant på den høye veggen mot loftstua; dusj i hjørnet med full takhøyde; vaskemaskin og tørketrommel i den gamle toalettdelen.',
 ]
 
 const kitchen = [keep('gang-1'), keep('bad'), keep('kjokken'), keep('spisestue'), { ...keep('tv-stue', 'Stue'), label: [8150, 5500] as Pt }]
-const bath2 = [keep('toalett', 'Bad (WC)'), keep('kontor', 'Bad 2. etg', [8200, 1800])]
+const bath2 = [{ ...keep('kontor', 'Bad 2. etg', [8200, 1800]), floor: 'bath' as const, label: [7750, 1650] as Pt }]
 
 // ---- Forslag A: two-storey extension, basement dug out, stair down from inside ----
 
@@ -215,7 +234,7 @@ const a: Variant = {
     '1. etasje i tilbygget: stua utvides (3,3 m åpning i gamle gavl) med dør til hagen, og et kontor/gjesterom ved siden av badet.',
     '2. etasje i tilbygget: loftstua utvides, og et nytt soverom. Det gamle kontorvinduet blir innvendig, så badet oppe får takvindu.',
     'Kjeller: gulvet graves ned ca. 45 cm til ca. 2,30 m, med ny drenering og membran. Ny kjellertrapp innenfra, under hovedtrappa, med dør fra stua (i dag en 69 cm dør under trappa).',
-    'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (bad oppe), gamle gavl (stue, loftstue).',
+    'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe), gamle gavl (stue, loftstue).',
     `Stammen på treet sørøst står ca. ${m1(treeGap(NA))} m fra hjørnet av tilbygget.`,
   ],
   house: build({
@@ -232,6 +251,7 @@ const a: Variant = {
       'w2-south': [beamed(door({ id: 'A-loftstue', from: 4300, width: 2600, leaf: false }))],
     },
     addWalls: [
+      bathWall,
       ...stairCase(door({ id: 'D-kjeller-ny', from: ST.x0 + 50, width: 800, hinge: 'start', swing: 1 })),
       gable('1', NA, [window_({ id: 'V-kontor-sor', from: 900, width: 1200, sill: 900, height: 1155 }), window_({ id: 'V-stue-sor', from: 4000, width: 2400, sill: 400, height: 1600 })]),
       gable('2', NA, [window_({ id: 'V-soverom-sor', from: 900, width: 1770, sill: 780, height: 1150 }), window_({ id: 'V-loft-sor', from: 4500, width: 1770, sill: 700, height: 1150 })]),
@@ -247,6 +267,8 @@ const a: Variant = {
       room('loft-ny', '2', 'Loftstue (tilbygg)', [S0 + 1500, 5200], 'tile', west()),
     ],
     stairs: STAIRS,
+    beams: [bathBeam],
+    items: BATH_ITEMS,
     basement: { height: 2300, change: 'gravd ned ca. 45 cm' },
     basementStair: {
       outline: [[ST.x0, ST.y0], [ST.x1, ST.y0], [ST.x1, STY1], [ST.x0, STY1]],
@@ -274,7 +296,7 @@ const b: Variant = {
     'Takterrasse på tilbygget, med dør fra loftstua. Badet oppe beholder vinduet i gavlen.',
     'Kjeller: huset løftes ca. 40 cm til ca. 2,25 m, med ny drenering. Ny utvendig kjellernedgang på hagesida, der terrenget er lavest. Flere trinn opp til inngang og terrasse.',
     'Under trappa i stua: bod.',
-    'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (bad oppe), gamle gavl (stue).',
+    'Bjelke: kjøkken–spisestue, gang–stue og gang–loftstue (trappa), toalett–kontor (veggen tas ut, bad oppe), gamle gavl (stue).',
     `Stammen på treet sørøst står ca. ${m1(treeGap(NB))} m fra hjørnet av tilbygget: røtter og fundament må vurderes.`,
   ],
   house: build({
@@ -296,6 +318,7 @@ const b: Variant = {
       ],
     },
     addWalls: [
+      bathWall,
       ...stairCase(door({ id: 'D-bod', from: ST.x0 + 50, width: 700, hinge: 'start', swing: 1 })),
       gable('1', NB, [window_({ id: 'V-kontor-sor', from: 900, width: 1200, sill: 900, height: 1155 }), window_({ id: 'V-stue-sor', from: 4000, width: 2400, sill: 400, height: 1600 })]),
       prop(alongX('1', 'n1-ext-mid', [3060, 3210], [S0, NB], { openings: [door({ id: 'D-kontor', from: S0 + 2000, width: 830, hinge: 'end', swing: -1 })] })),
@@ -307,6 +330,8 @@ const b: Variant = {
       keep('gang-2'), keep('gjesterom'), keep('hovedsoverom'), { ...keep('loftstue', 'Loftstue og trappegalleri'), label: [4750, 5400] as Pt }, ...bath2,
     ],
     stairs: STAIRS,
+    beams: [bathBeam],
+    items: BATH_ITEMS,
     basement: { height: 2250, change: 'huset løftes ca. 40 cm' },
     basementStair: {
       outline: [[PIT.x0, PIT.y0], [PIT.x1, PIT.y0], [PIT.x1, PIT.y1], [PIT.x0, PIT.y1]],

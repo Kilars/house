@@ -37,7 +37,7 @@ export const LAYER_NAMES: Record<Layer, string> = {
   MAL: 'Mål i mm',
   TEKST: 'Romnavn og areal',
   UTVENDIG_ANSLATT: 'Bislag og terrasse, anslått',
-  BJELKE: 'Ny åpning i bærende vegg, krever bjelke',
+  BJELKE: 'Ny åpning i eller uttatt bærende vegg, krever bjelke',
   TILBYGG: 'Tilbygg (forslag)',
   KJELLERTRAPP: 'Ny kjellertrapp (stiplet: under hovedtrappa)',
 }
@@ -108,6 +108,11 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
       if (o.beam) prims.push({ kind: 'text', layer: 'BJELKE', at: wallPoint(w, o.at + o.width / 2, w.thickness / 2 + 170), size: 120, text: 'bjelke' })
       if (guess) prims.push({ kind: 'text', layer, at: wallPoint(w, o.at + o.width / 2, -w.thickness / 2 - 260), size: 260, text: '*', bold: true })
     }
+  }
+
+  for (const b of (h.beams ?? []).filter((b) => b.storey === storey)) {
+    prims.push({ kind: 'poly', layer: 'BJELKE', pts: [b.a, b.b], closed: false, dashed: true })
+    prims.push({ kind: 'text', layer: 'BJELKE', at: [(b.a[0] + b.b[0]) / 2, (b.a[1] + b.b[1]) / 2], size: 120, text: 'bjelke' })
   }
 
   const steps = treads(h.stairs)

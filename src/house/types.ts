@@ -136,9 +136,17 @@ export interface House {
   extension?: Extension
   /** Proposals: a new stair down to the basement, drawn on the ground-floor plan. */
   basementStair?: BasementStair
+  /** Proposals: a beam in the ceiling where a load-bearing wall was taken out. */
+  beams?: Beam[]
   /** Trees and shrubs around the house, standing on the ground. */
   garden: Plant[]
   site: Site
+}
+
+export interface Beam {
+  storey: StoreyId
+  a: Pt
+  b: Pt
 }
 
 export interface Extension {

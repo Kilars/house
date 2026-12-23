@@ -20,7 +20,7 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
 - 3D look: simple model with real colours. Interior: main furniture, simplified, off by default.
 - Basement and attic are not modelled as rooms until measured.
 
-- All walls are treated as load-bearing (owner's assumption, 2026-12-23). Variants that remove or open a wall mark it and assume a beam.
+- All walls are treated as load-bearing (owner's assumption, 2026-12-23). Variants that remove or open a wall mark it and assume a beam. A wall taken out entirely is drawn as a dashed beam line (`House.beams`); so far only the one between the upstairs toilet and the office, at the owner's request, so the bath is one room.
 
 ## Later
 - More proposals, and IFC, sections and facades for an architect.
