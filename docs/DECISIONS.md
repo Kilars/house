@@ -20,9 +20,11 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
 - 3D look: simple model with real colours. Interior: main furniture, simplified, off by default.
 - Basement and attic are not modelled as rooms until measured.
 
+- All walls are treated as load-bearing (owner's assumption, 2026-12-23). Variants that remove or open a wall mark it and assume a beam.
+
 ## Later
-- Variants: new designs stored as changes on top of `asis.ts`, not as copies.
-- Exports for an architect: IFC, DXF, PDF 1:100, sections and facades.
+- Variants: new designs stored as changes on top of `asis.ts`, not as copies. Chosen from a menu: «Huset i dag», «Forslag A», … Priority 1: gentler stairs, basement, more floor area (`02-processed/wishes.md`).
+- Exports for an architect: IFC, sections and facades. (DXF and PDF 1:50 of the plans are done.)
 
 ## Phases
 1. Raw files in `01-raw/` (gitignored), parsed to text in `02-processed/`.
