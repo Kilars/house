@@ -1,11 +1,42 @@
 import { describe, expect, it } from 'vitest'
 import { drawings, exportInfo } from '../src/export'
 import { toDxf } from '../src/export/dxf'
-import { contains, findRooms } from '../src/geometry/rooms'
+import { planFacts } from '../src/geometry/planfacts'
+import { contains, findRooms, solidArea } from '../src/geometry/rooms'
 import { section } from '../src/geometry/section'
 import { treads } from '../src/geometry/stairs'
+import { wallQuad } from '../src/geometry/walls'
 import { asIs } from '../src/house/asis'
-import { VARIANTS } from '../src/house/variants'
+import type { House, Pt, StoreyId } from '../src/house/types'
+import { GROUPS, groupOf, VARIANTS, variantById } from '../src/house/variants'
+
+/** Both baths at about 5 m² beside the stair in the old bath, where the bath gable is not extended. */
+const SMALL_BATHS = ['hage-b', 'vinkel-c', 'kjokken-c']
+/** Roof terraces, which the owner asked for away from the bath gable. */
+const DECKS = ['vinkel-d', 'kjokken-b', 'kjokken-c']
+
+/** Is this point in a wall (and not in a doorway)? */
+const inWall = (h: House, storey: StoreyId, p: Pt) =>
+  solidArea(h, storey).some(([ring, ...holes]) => contains(ring as Pt[], p) && !holes.some((x) => contains(x as Pt[], p)))
+  && !h.walls.some((w) => w.storey === storey && w.openings.some((o) => o.type === 'door' && contains(wallQuad(w, o.at, o.at + o.width), p)))
+
+describe('the sections in the menu', () => {
+  it('has one section per place to build, with unique ids and names that start with the section', () => {
+    expect(GROUPS.map((g) => g.name)).toEqual(['Tilbygg bad', 'Tilbygg hage', 'Tilbygg vinkel', 'Tilbygg kjøkken', 'Tilbygg inngang'])
+    expect(new Set(VARIANTS.map((v) => v.id)).size).toBe(VARIANTS.length)
+    for (const g of GROUPS) {
+      expect(g.variants.length).toBeGreaterThan(1)
+      g.variants.forEach((v, i) => {
+        expect(v.name.toLowerCase()).toBe(`${g.name.replace('Tilbygg ', '')} ${'abcd'[i]}`)
+        expect(groupOf(v)).toBe(g)
+      })
+    }
+  })
+
+  it('keeps the old links to the first four', () => {
+    for (const id of ['a', 'b', 'c', 'd']) expect(groupOf(variantById(id)!).id).toBe('bad')
+  })
+})
 
 describe.each(VARIANTS)('$name: $title', (v) => {
   const h = v.house
@@ -26,6 +57,14 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     expect(h.stairs.treads.length).toBe(h.stairs.risers.length - 1)
   })
 
+  it('keeps the stairs to TEK17: 2R + G about 620 on the straight treads, 0.9 m wide', () => {
+    for (const [g] of h.stairs.treads.filter(([a, b]) => a === b)) expect(2 * 187 + g).toBeGreaterThanOrEqual(600)
+    for (const k of [0, -1]) {
+      const [o, i] = [h.stairs.outer.at(k)!, h.stairs.inner.at(k)!]
+      expect(Math.hypot(o[0] - i[0], o[1] - i[1])).toBeGreaterThanOrEqual(900)
+    }
+  })
+
   it('leaves at least 2 m over the stairs', () => {
     expect(section(h).headroom.clear).toBeGreaterThanOrEqual(2000)
   })
@@ -42,9 +81,9 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     const beams = h.walls.filter((w) => old.has(w.id)).flatMap((w) => w.openings.filter((o) => o.beam))
     expect(beams.length).toBeGreaterThan(0)
     // Every opening that is new in an old wall needs a beam, apart from doors and windows in outer walls.
-    const was = new Set(asIs.walls.flatMap((w) => w.openings.map((o) => o.id)))
+    const was = new Set(asIs.walls.flatMap((w) => w.openings.map((o) => `${o.id} ${o.at} ${o.width}`)))
     for (const w of h.walls.filter((x) => old.has(x.id) && !x.outside)) {
-      for (const o of w.openings.filter((x) => !was.has(x.id) || x.placeSource === 'proposed')) expect(o.beam, `${w.id} ${o.id}`).toBe(true)
+      for (const o of w.openings.filter((x) => !was.has(`${x.id} ${x.at} ${x.width}`))) expect(o.beam, `${w.id} ${o.id}`).toBe(true)
     }
   })
 
@@ -57,18 +96,54 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     const mid = [(i0[0] + h.stairs.outer[0][0]) / 2, (i0[1] + h.stairs.outer[0][1]) / 2]
     const before: [number, number] = [mid[0] - dir[0] * 600, mid[1] - dir[1] * 600]
     expect(contains(hall.outline, before)).toBe(true)
+    if (v.id === 'inngang-a') return // the front door moves out with the bay there
     const front = h.walls.find((w) => w.id === 'w1-east')!.openings.find((o) => o.id === 'D3')!
     expect(front.placeSource).toBe('measured')
   })
 
-  it('keeps the kitchen on its pipes, a bath at least as big, and stacks the upstairs bath over it', () => {
+  it('has clear floor for a step and a turn at both ends of the stairs', () => {
+    const steps = treads(h.stairs).map((t) => t.outline)
+    const centre = (o: Pt[]): Pt => [0, 1].map((k) => o.reduce((n, p) => n + p[k], 0) / o.length) as Pt
+    const ends: [StoreyId, Pt[], Pt[]][] = [['1', steps[0], steps[1]], ['2', steps[steps.length - 1], steps[steps.length - 2]]]
+    for (const [storey, end, next] of ends) {
+      const [a, b] = [centre(end), centre(next)]
+      const len = Math.hypot(a[0] - b[0], a[1] - b[1])
+      const [dx, dy] = [(a[0] - b[0]) / len, (a[1] - b[1]) / len]
+      // From the middle of the last tread (125 mm from its edge), out to 0.85 m past it, over most of the width.
+      for (const k of [250, 500, 750, 975]) {
+        for (const s of [-300, 0, 300]) {
+          const p: Pt = [a[0] + dx * k - dy * s, a[1] + dy * k + dx * s]
+          expect(inWall(h, storey, p), `floor ${storey}, ${k - 125} mm past the stairs at ${p.map(Math.round)}`).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('gives every room people stay in daylight: its own windows, or a wide opening to a room that has them', () => {
+    const facts = planFacts(h)
+    for (const rooms of [facts['1'], facts['2']]) {
+      for (const f of rooms.filter((x) => !/^(Gang|Bad|Bak|Vask|Vind|Trapp|Garderobe)/.test(x.name))) {
+        const borrowed = f.next.some((n) => n.how === 'open' && n.width >= 2000 && (rooms.find((x) => x.name === n.to)?.daylight ?? 0) > 0.2)
+        expect(f.daylight > 0.085 || borrowed, `${f.name}: ${Math.round(f.daylight * 100)} %`).toBe(true)
+      }
+    }
+  })
+
+  it('lets every room be reached from the front door or the stairs', () => {
+    const facts = planFacts(h)
+    for (const f of [...facts['1'], ...facts['2']]) expect(f.steps, f.name).toBeLessThan(5)
+  })
+
+  it('keeps the kitchen on its pipes, a proper bath, and stacks the upstairs bath over it', () => {
     const was = (id: string) => findRooms(asIs, '1').find((s) => s.room.id === id)!
     const now = (id: string) => findRooms(h, '1').find((s) => s.room.id === id)!
     expect(now('kjokken').bounds).toEqual(was('kjokken').bounds)
     const bath = now('bad')
-    expect(bath.area).toBeGreaterThanOrEqual(was('bad').area - 0.05)
+    expect(bath.area).toBeGreaterThanOrEqual(SMALL_BATHS.includes(v.id) ? 4.7 : was('bad').area - 0.05)
     const upper = findRooms(h, '2').find((s) => s.room.name === 'Bad 2. etg')!
-    expect(contains(bath.outline, upper.room.seed)).toBe(true)
+    // Inngang B builds the bath out from the toilet instead, on the pipes that has.
+    if (v.id === 'inngang-b') expect(contains(upper.outline, findRooms(asIs, '2').find((s) => s.room.id === 'toalett')!.room.seed)).toBe(true)
+    else expect(contains(bath.outline, upper.room.seed)).toBe(true)
     // Today's upstairs toilet becomes part of a bigger room, and the bath upstairs is bigger than it.
     expect(h.rooms.find((r) => r.id === 'toalett')).toBeUndefined()
     expect(upper.area).toBeGreaterThan(5)
@@ -80,9 +155,9 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     else expect(h.wings?.length).toBeGreaterThan(0)
   })
 
-  it('puts no flat roof or roof terrace on a one-storey extension (the owner does not want them)', () => {
+  it('keeps flat roofs and roof terraces off the bath gable (the owner does not want them there)', () => {
     if (h.extension) expect(h.extension.storeys).toContain('2')
-    for (const w of h.wings ?? []) expect(w.roof.kind, w.id).not.toBe('flat')
+    for (const w of h.wings ?? []) expect(w.roof.kind === 'flat', w.id).toBe(DECKS.includes(v.id))
   })
 
   it('exports', () => {
@@ -108,10 +183,4 @@ describe.each(VARIANTS.filter((v) => ['b', 'c'].includes(v.id)))('$name: stair i
     expect(up.find((s) => s.room.id === 'vaskerom')!.area).toBeGreaterThan(3)
   })
 
-  it('keeps the stairs to TEK17: 2R + G about 620 on the straight treads, 1 m wide for winders', () => {
-    const straight = h.stairs.treads.filter(([a, b]) => a === b)
-    for (const [g] of straight) expect(2 * 187 + g).toBeGreaterThanOrEqual(600)
-    const [o, i] = [h.stairs.outer[0], h.stairs.inner[0]]
-    expect(Math.hypot(o[0] - i[0], o[1] - i[1])).toBeGreaterThanOrEqual(900)
-  })
 })

@@ -55,7 +55,7 @@ export function claddingGeometry(h: House, w: Wall, base: number): THREE.BufferG
   // The long walls stop at the inside of the gables, so their skin continues around the corner.
   const len = wallLength(w)
   const past = h.outerWall + 14
-  const long = w.a[1] === w.b[1]
+  const long = w.a[1] === w.b[1] && !w.wing
   const wrapped = outline.map(([s, z]): Pt => [
     long && s === 0 && w.a[0] === 0 ? -past : long && s === len && w.b[0] === storeyLength(h, w.storey) ? len + past : s, z,
   ])
@@ -77,8 +77,9 @@ export function roofLines(h: House): RoofLines {
   const main = (y: number) => eave + Math.min(y, h.inner.y - y) * h.ceiling.tan
   const ridge = main(mid)
   const front = h.inner.y + h.outerWall
-  const fall = (ridge - e.dormer.eave) / (front - mid)
-  return { mid, ridge, main, dormer: (y) => ridge - (y - mid) * fall }
+  const { dormer } = e
+  const fall = dormer ? (ridge - dormer.eave) / (front - mid) : 0
+  return { mid, ridge, main, dormer: dormer ? (y) => ridge - (y - mid) * fall : main }
 }
 
 /** The part of a gable above the upper walls, up to the underside of the roof. */

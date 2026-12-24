@@ -14,7 +14,8 @@ A to-scale model of a house as it stands today: plan (SVG) and 3D (three.js), pu
 src/house/types.ts      the data model
 src/house/asis.ts       the house as it stands: walls, openings, rooms, stairs, exterior, garden, site
 src/house/furniture.ts  furniture, checked against the interior video
-src/house/variants.ts   proposals (forslag A, B, …) as changes on top of asis.ts; chosen in the menu, ?forslag=a in the URL.
+src/house/variants/     proposals (forslag) as changes on top of asis.ts, in one section per place to build (`GROUPS` in index.ts,
+                        one file each); core.ts has the shared stairs, build.ts the helpers. Chosen in the menu, ?forslag=hage-a in the URL.
                         Review or change them with the skill in .claude/skills/plan-review.
 src/geometry/           pure functions: rooms from walls, areas, 3D shapes, stairs, terrain (groundAt). No React.
 src/views/PlanNice.tsx  default plan ("Enkel"): floors in their material, sizes on labels
@@ -33,12 +34,15 @@ npx tsc --noEmit
 npm test                                   # vitest
 npm run build
 node scripts/shots.mjs <dir>               # screenshots of every main view; exits 1 on page errors
+node scripts/plan-facts.mjs hage-a          # a proposal's rooms, areas, daylight and doors as text (or `all`)
 node scripts/views.mjs <dir> '#/3d/all@orbit' '#/plan/1'   # chosen views; @orbit also saves 3 rotated shots
 npx vite preview --port 4197 & node scripts/click.mjs http://localhost:4197/   # 3D clicks open the right rooms
 ```
 Look at the screenshots, not only the exit code. The scripts use the system Chrome through playwright-core with software WebGL. Stop any preview server you start.
 
 The 3D canvas renders on demand (`frameloop="demand"`) and draws the shadow map once per view. Anything that animates must call `invalidate()`.
+It opens on the ground floor from `startView` (above the corner between the entrance side and the bath gable). Changing floor or
+proposal keeps the camera where the visitor left it.
 
 ## Publishing
 Pushing to `main` runs tests, builds and deploys to GitHub Pages (`.github/workflows`). Commit with the repo's local git identity, which uses a GitHub noreply address. Work straight on `main` unless asked otherwise.

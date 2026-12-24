@@ -1,13 +1,14 @@
 // The default plan: a presentation drawing for people who don't read technical drawings.
 // Floors in their real material, walls with a soft shadow, sizes in metres on labels instead of dimension lines.
 import { m, m2 } from '../format'
-import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
+import { contains, headroomRun, rect, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Pt, Room, StoreyId } from '../house/types'
 import { northRotation, planDir } from '../geometry/orientation'
 import { extent } from '../geometry/wings'
-import { BasementStairMark, BeamMark, RemovedWallBeams, WingMarks, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
+import { wingHas } from '../geometry/wingroof'
+import { BasementStairMark, BeamMark, RemovedWallBeams, RoofWindows, WingMarks, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
 
 /** Floor finishes, as SVG patterns in mm. */
 function Patterns() {
@@ -124,6 +125,8 @@ function Stairs({ h, storey }: { h: House; storey: StoreyId }) {
   return (
     <g className="nice-stairs">
       {storey === '2' && <path d={d(h.stairs.hatch)} className="void" />}
+      {/* The way down can lie beside the lowest steps, where there is no room to show. */}
+      {storey === '1' && h.basementStair && !h.basementStair.outside && <path d={d(h.basementStair.outline)} className="void" />}
       {shown.map((t) => <path key={t.top} d={d(t.outline)} />)}
       <path className="run" d={`M${path.map((p) => p.join(' ')).join('L')}`} markerEnd="url(#arrow)" />
     </g>
@@ -132,7 +135,7 @@ function Stairs({ h, storey }: { h: House; storey: StoreyId }) {
 
 /** Porch and terrace in full, with their steps. All estimated from video. */
 function Outside({ h }: { h: House }) {
-  const { porch, terrace } = h.exterior
+  const { porch, terrace, platforms } = h.exterior
   const t = h.outerWall
   const front = h.inner.y + t
   const [x0, x1] = terrace.x
@@ -141,22 +144,38 @@ function Outside({ h }: { h: House }) {
   const [cx, cy] = [x0 + cut.x, far - cut.y]
   const len = Math.hypot(cut.x, cut.y)
   const out = (p: Pt, k: number): Pt => [p[0] - (cut.y / len) * k, p[1] + (cut.x / len) * k]
-  const [p0, p1] = porch.x
-  const py = -t - porch.depth
-  const [o0, o1] = porch.opening
-  const sd = porch.steps.depth
+  const flat = (platforms ?? []).filter((p) => p.kind !== 'canopy')
+  const stoop = flat.filter((p) => p.max[1] < 0)
   return (
     <g className="outside-nice">
       <path d={d([[x0, front], [x1, front], [x1, far], [cx, far], [x0, cy]])} fill="url(#f-deck)" filter="url(#soft)" />
       {Array.from({ length: steps.count }, (_, i) => (
         <path key={i} d={d([out([cx, far], i * steps.run), out([cx, far], (i + 1) * steps.run), out([x0, cy], (i + 1) * steps.run), out([x0, cy], i * steps.run)])} className="step" />
       ))}
-      <text x={(x0 + x1) / 2 + 300} y={front + 1500} fontSize={320} className="place">Terrasse</text>
+      {flat.map((p) => (
+        <path key={`${p.min}`} d={d(rect(p.min, p.max))} fill={p.kind === 'deck' ? 'url(#f-deck)' : undefined} className={p.kind === 'deck' ? '' : p.max[1] < 0 ? 'step light' : 'step'} />
+      ))}
+      <text x={(x0 + x1) / 2 + 300} y={front + Math.min(1500, terrace.depth / 2)} fontSize={320} className="place">Terrasse</text>
+      {porch
+        ? <PorchPlan h={h} porch={porch} />
+        : stoop.length > 0 && <text x={(stoop[0].min[0] + stoop[0].max[0]) / 2} y={Math.min(...stoop.map((p) => p.min[1])) - 220} fontSize={230} className="place">Inngang</text>}
+    </g>
+  )
+}
+
+function PorchPlan({ h, porch }: { h: House; porch: NonNullable<House['exterior']['porch']> }) {
+  const t = h.outerWall
+  const [p0, p1] = porch.x
+  const py = -t - porch.depth
+  const [o0, o1] = porch.opening
+  const sd = porch.steps.depth
+  return (
+    <>
       <path d={d([[p0, py], [o0, py], [o0, py + sd], [o1, py + sd], [o1, py], [p1, py], [p1, -t], [p0, -t]])} className="porch" filter="url(#soft)" />
       {[0, 1].map((i) => <path key={i} d={d([[o0, py + i * porch.steps.run], [o1, py + i * porch.steps.run], [o1, py + (i + 1) * porch.steps.run], [o0, py + (i + 1) * porch.steps.run]])} className="step light" />)}
       <text x={(p0 + o0) / 2} y={py + porch.depth / 2 + 60} fontSize={230} className="place">Bislag</text>
       <text x={(o0 + o1) / 2} y={py - 220} fontSize={230} className="place">Inngang</text>
-    </g>
+    </>
   )
 }
 
@@ -216,7 +235,12 @@ export function PlanNice(props: {
   const pad = 1000
   const box = room
     ? [room.bounds.min[0] - pad, room.bounds.min[1] - pad, room.bounds.width + 2 * pad, room.bounds.depth + 2 * pad]
-    : (({ x0, y0, x1, y1 }) => storey === '1' ? [x0 - 700, -2500, x1 - x0 + 1400, Math.max(h.inner.y + 6300, y1 + 2500)] : [x0 - 700, -800, x1 - x0 + 1400, y1 - y0 + 1600])(extent(h))
+    : (({ x0, y0, x1, y1 }) => {
+      if (storey === '2') return [x0 - 700, y0 - 800, x1 - x0 + 1400, y1 - y0 + 1600]
+      const { terrace: tr } = h.exterior
+      const [left, top] = [Math.min(x0 - 700, tr.x[0] - 900), Math.min(-2500, y0 - 2200, ...(h.exterior.platforms ?? []).map((p) => p.min[1] - 800))]
+      return [left, top, x1 + 700 - left, Math.max(h.inner.y + 3800, y1 + 900) - top]
+    })(extent(h))
   const inside = (i: Item) => !room || contains(room.outline, [(i.min[0] + i.max[0]) / 2, (i.min[1] + i.max[1]) / 2])
   const len = storeyLength(h, storey)
   const outer = d([[-t, -t], [len + t, -t], [len + t, h.inner.y + t], [-t, h.inner.y + t]])
@@ -227,6 +251,11 @@ export function PlanNice(props: {
     >
       <Patterns />
       {storey === '1' && <Outside h={h} />}
+      {(h.wings ?? []).map((w) => {
+        const deck = storey === '2' && w.roof.kind === 'flat' && w.roof.deck
+        if (!wingHas(w, storey) && !deck) return null
+        return <path key={w.id} d={d(rect(w.min, w.max))} className={deck ? '' : 'shadow'} fill={deck ? 'url(#f-deck)' : undefined} filter="url(#soft)" />
+      })}
       <path d={outer} className="shadow" filter="url(#soft)" />
       {shapes.map((s) => (
         <g key={s.room.id}>
@@ -253,6 +282,7 @@ export function PlanNice(props: {
         {walls.flatMap((w) => w.openings.filter((o) => o.type === 'window').map((o) => (
           <path key={o.id} d={`M${wallPoint(w, o.at)}L${wallPoint(w, o.at + o.width)}`} className="glass-line" />
         )))}
+        {storey === '2' && <RoofWindows h={h} />}
         {walls.flatMap((w) => w.openings.map((o) => <GuessMark key={`g${o.id}`} w={w} o={o} />))}
         {walls.flatMap((w) => w.openings.map((o) => <BeamMark key={`b${o.id}`} w={w} o={o} />))}
         <RemovedWallBeams h={h} storey={storey} />

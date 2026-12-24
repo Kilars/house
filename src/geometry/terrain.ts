@@ -15,7 +15,8 @@ export function groundAt(h: House, x: number, y: number): number {
   const front = inner.y + t
   const near = Math.min(
     toRect(x, y, [-t, -t], [inner.x + t, front]),
-    toRect(x, y, [e.porch.x[0], -t - e.porch.depth - 400], [e.porch.x[1], -t]),
+    ...(e.porch ? [toRect(x, y, [e.porch.x[0], -t - e.porch.depth - 400], [e.porch.x[1], -t])] : []),
+    ...(e.platforms ?? []).map((p) => toRect(x, y, p.min, p.max)),
     toRect(x, y, [e.terrace.x[0] - e.terrace.steps.count * e.terrace.steps.run, front], [e.terrace.x[1], front + e.terrace.depth]),
     ...(h.wings ?? []).map((w) => toRect(x, y, w.min, w.max)),
   )

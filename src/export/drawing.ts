@@ -3,6 +3,7 @@ import { m, m2 } from '../format'
 import { headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
+import { wingHas } from '../geometry/wingroof'
 import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 // A plan as plain lines, arcs and text in plan mm (x right = south, y down = west), so the DXF
@@ -164,9 +165,10 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
   for (const w of h.wings ?? []) {
     const [x0, y0] = w.min
     const [x1, y1] = w.max
-    const ground = storey === '1'
-    prims.push({ kind: 'poly', layer: 'TILBYGG', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, dashed: !ground })
-    if (!ground) prims.push({ kind: 'text', layer: 'TILBYGG', at: [(x0 + x1) / 2, (y0 + y1) / 2], size: 200, text: 'TAK', bold: true })
+    const built = wingHas(w, storey)
+    const roof = w.roof.kind === 'flat' && w.roof.deck ? 'TAKTERRASSE' : 'TAK'
+    prims.push({ kind: 'poly', layer: 'TILBYGG', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, dashed: !built })
+    if (!built) prims.push({ kind: 'text', layer: 'TILBYGG', at: [(x0 + x1) / 2, (y0 + y1) / 2], size: 200, text: roof, bold: true })
   }
   const cellar = h.basementStair
   if (cellar && storey === '1') {
@@ -183,14 +185,29 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
     const { porch, terrace } = h.exterior
     const [t, front] = [h.outerWall, h.inner.y + h.outerWall]
     const out = 'UTVENDIG_ANSLATT' as const
+    if (porch) {
+      prims.push(
+        { kind: 'poly', layer: out, pts: [[porch.x[0], -t], [porch.x[0], -700]], closed: false, dashed: true },
+        { kind: 'poly', layer: out, pts: [[porch.x[1], -t], [porch.x[1], -700]], closed: false, dashed: true },
+        { kind: 'text', layer: out, at: [(porch.x[0] + porch.x[1]) / 2, -450], size: 150, text: 'Bislag*' },
+      )
+    }
     prims.push(
-      { kind: 'poly', layer: out, pts: [[porch.x[0], -t], [porch.x[0], -700]], closed: false, dashed: true },
-      { kind: 'poly', layer: out, pts: [[porch.x[1], -t], [porch.x[1], -700]], closed: false, dashed: true },
       { kind: 'poly', layer: out, pts: [[terrace.x[0], front], [terrace.x[0], front + 850]], closed: false, dashed: true },
       { kind: 'poly', layer: out, pts: [[terrace.x[1], front], [terrace.x[1], front + 850]], closed: false, dashed: true },
-      { kind: 'text', layer: out, at: [(porch.x[0] + porch.x[1]) / 2, -450], size: 150, text: 'Bislag*' },
       { kind: 'text', layer: out, at: [(terrace.x[0] + terrace.x[1]) / 2, front + 500], size: 150, text: 'Terrasse*' },
+      ...(h.exterior.platforms ?? []).filter((p) => p.kind !== 'canopy').map((p): Prim => (
+        { kind: 'poly', layer: 'TILBYGG', pts: [p.min, [p.max[0], p.min[1]], p.max, [p.min[0], p.max[1]]], closed: true, dashed: true })),
     )
+  }
+
+  if (storey === '2') {
+    for (const { x, y } of h.exterior.roofWindows ?? []) {
+      prims.push(
+        { kind: 'poly', layer: 'TILBYGG', pts: [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]], closed: true, dashed: true },
+        { kind: 'text', layer: 'TILBYGG', at: [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2], size: 110, text: 'Takvindu' },
+      )
+    }
   }
 
   const t = h.outerWall

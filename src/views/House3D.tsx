@@ -14,7 +14,8 @@ import type { House, Item, Opening, Plant, Pt, StoreyId, Wall, Wing } from '../h
 import { plantShape, random } from './plants'
 import { groundAt } from '../geometry/terrain'
 import { planDir } from '../geometry/orientation'
-import { tiltedBox, wingRoofAt, wingSplits } from '../geometry/wings'
+import { extent, gableRoof, tiltedBox } from '../geometry/wings'
+import { attachedTo, twoStorey, wingBends, wingCeilingAt, wingRoofAt } from '../geometry/wingroof'
 import { boards, decking, tiles } from './textures'
 
 const FLOOR: Record<string, string> = {
@@ -97,7 +98,7 @@ function DoorModel({ o, w }: { o: Opening; w: Wall }) {
 
 /** Outer walls of the extension get green-tinted cladding, so the new part stands out. */
 const isNew = (h: House, w: Wall) => {
-  if (w.id.startsWith('wing-')) return true
+  if (w.wing) return true
   const x = h.extension
   const oldGable = w.a[0] === w.b[0] && w.a[0] === (x?.from ?? 0) + h.outerWall / 2
   return !!x && !oldGable && Math.min(w.a[0], w.b[0]) >= x.from - 1
@@ -210,46 +211,97 @@ function Rail({ line: inner, f }: { line: Pt[]; f: number }) {
   )
 }
 
-/** A low wing: plinth, the wall tops filled up to its roof, and the roof with eaves on its free sides. */
+/** A wing: plinth, the wall tops filled up to its roof, and the roof, or the terrace on top of it. */
 function WingModel({ h, w, roof }: { h: House; w: Wing; roof: boolean }) {
   const parts = useMemo(() => {
     const t = h.outerWall
     const e = h.exterior
     const [x0, y0] = w.min
     const [x1, y1] = w.max
-    const house = { x0: -t, y0: -t, x1: h.inner.x + t, y1: h.inner.y + t }
-    // Sides against the house get no eaves.
-    const near = (a: number, b: number) => Math.abs(a - b) < 2
-    const free = { xm: !near(x0, house.x1), xp: !near(x1, house.x0), ym: !near(y0, house.y1), yp: !near(y1, house.y0) }
-    const o = w.roof.kind === 'flat' ? 120 : 350
-    const [ox0, ox1, oy0, oy1] = [x0 - (free.xm ? o : 0), x1 + (free.xp ? o : 0), y0 - (free.ym ? o : 0), y1 + (free.yp ? o : 0)]
+    const side = attachedTo(h, w)
     const at = (x: number, y: number) => wingRoofAt(w, x, y)
-    const cells = (xa: number, xb: number, ya: number, yb: number, f: (a: number, b: number, c: number, d: number) => THREE.BufferGeometry) => {
-      const { xs, ys } = wingSplits(w)
-      const cut = (v: number[], a: number, b: number) => [a, ...v.filter((q) => q > a && q < b), b]
-      const X = cut(xs, xa, xb)
-      const Y = cut(ys, ya, yb)
-      const out: THREE.BufferGeometry[] = []
-      for (let i = 0; i + 1 < X.length; i++) for (let j = 0; j + 1 < Y.length; j++) out.push(f(X[i], X[i + 1], Y[j], Y[j + 1]))
-      return out
+    const { axis, at: bends } = wingBends(h, w)
+    // Boxes with straight tops: split where the roof or the ceiling bends.
+    const cells = (xa: number, xb: number, ya: number, yb: number, top: typeof at, bottom: typeof at) => {
+      const [a, b] = axis === 'x' ? [xa, xb] : [ya, yb]
+      const cut = [a, ...bends.filter((q) => q > a && q < b), b]
+      return cut.slice(1).map((q, i) => (axis === 'x' ? tiltedBox(cut[i], q, ya, yb, top, bottom) : tiltedBox(xa, xb, cut[i], q, top, bottom)))
     }
-    const thick = w.roof.kind === 'flat' ? 260 : ROOF_THICKNESS
-    const slab = cells(ox0, ox1, oy0, oy1, (a, b, c, d) => tiltedBox(a, b, c, d, (x, y) => at(x, y) + thick, at))
-    const wall = h.storeyHeight['1']
-    const strips: [number, number, number, number][] = [[x0, x1, y0, y0 + t], [x0, x1, y1 - t, y1], [x0, x0 + t, y0, y1], [x1 - t, x1, y0, y1]]
-    const infill = strips.flatMap(([a, b, c, d]) => cells(a, b, c, d, (p, q, r, s) => tiltedBox(p, q, r, s, at, () => wall)))
+    const wallTop = twoStorey(w) ? (x: number, y: number) => e.upperFloor + wingCeilingAt(h, w, x, y) : () => h.storeyHeight['1']
+    const strips: { side: string; box: [number, number, number, number] }[] = [
+      { side: 'entrance', box: [x0, x1, y0, y0 + t] }, { side: 'garden', box: [x0, x1, y1 - t, y1] },
+      { side: 'kitchen', box: [x0, x0 + t, y0, y1] }, { side: 'bath', box: [x1 - t, x1, y0, y1] },
+    ]
+    const against = { garden: 'entrance', entrance: 'garden', kitchen: 'bath', bath: 'kitchen' }[side]
+    const infill = strips.filter((s) => s.side !== against).flatMap(({ box: [a, b, c, d] }) => cells(a, b, c, d, at, wallTop))
+    const planes = gableRoof(h, w, ROOF_THICKNESS, 350, 300)
+    const free = (s: string, o: number) => (s === against ? 0 : o)
+    const flat = w.roof.kind === 'gable' ? null : tiltedBox(
+      x0 - free('kitchen', 60), x1 + free('bath', 60), y0 - free('entrance', 60), y1 + free('garden', 60), (x, y) => at(x, y) + 260, at,
+    )
     const g = e.ground
-    return { slab, infill, plinth: [[x0 + 30, g - 200, y0 + 30], [x1 - 30, e.claddingBottom, y1 - 30]] as [Vec, Vec], edge: [[x0 + 2, e.claddingBottom, y0 + 2], [x1 - 2, -4, y1 - 2]] as [Vec, Vec] }
+    return {
+      planes, flat, infill,
+      plinth: [[x0 + 30, g - 200, y0 + 30], [x1 - 30, e.claddingBottom, y1 - 30]] as [Vec, Vec],
+      edge: [[x0 + 2, e.claddingBottom, y0 + 2], [x1 - 2, -4, y1 - 2]] as [Vec, Vec],
+      // The railing goes round the three free sides.
+      rail: (() => {
+        const c: Record<string, Pt> = { ke: [x0, y0], be: [x1, y0], bg: [x1, y1], kg: [x0, y1] }
+        const order = { garden: ['ke', 'kg', 'bg', 'be'], entrance: ['kg', 'ke', 'be', 'bg'], kitchen: ['be', 'ke', 'kg', 'bg'], bath: ['ke', 'be', 'bg', 'kg'] }[side]
+        return order.map((k): Pt => [c[k][0] + (k[0] === 'k' ? 50 : -50), c[k][1] + (k[1] === 'e' ? 50 : -50)])
+      })(),
+    }
   }, [h, w])
+  const deck = w.roof.kind === 'flat' && w.roof.deck ? w.roof.top + 260 : undefined
+  const gap = h.exterior.platforms?.filter((p) => p.thick && p.kind === 'step')
   return (
     <>
       <Box min={parts.plinth[0]} max={parts.plinth[1]} color={CONCRETE} />
       <Box min={parts.edge[0]} max={parts.edge[1]} color="#f1efe8" />
-      {roof && parts.infill.map((g, i) => <Solid key={`i${i}`} geometry={g} color={NEW} />)}
-      {roof && parts.slab.map((g, i) => (
-        <mesh key={`r${i}`} geometry={g} castShadow receiveShadow>
-          <meshStandardMaterial color={w.roof.kind === 'flat' ? '#6d7a5a' : '#8e4a3c'} roughness={0.8} />
-        </mesh>
+      {roof && (
+        <>
+          {parts.infill.map((g, i) => <Solid key={`i${i}`} geometry={g} color={NEW} />)}
+          {parts.planes.map((p, i) => (
+            <group key={`r${i}`}>
+              <mesh geometry={p.body} castShadow receiveShadow>
+                <meshStandardMaterial color="#ddd9ce" roughness={0.9} side={THREE.DoubleSide} />
+              </mesh>
+              <mesh geometry={p.surface} receiveShadow>
+                <meshStandardMaterial map={tiles} roughness={0.75} side={THREE.DoubleSide} />
+              </mesh>
+            </group>
+          ))}
+          {parts.flat && <Solid geometry={parts.flat} color={deck ? '#8f7466' : '#6d7a5a'} />}
+          {deck && parts.rail.slice(1).map((b, i) => {
+            const a = parts.rail[i]
+            // Leave the railing open where an outdoor stair comes up.
+            const stair = gap?.length && Math.abs(a[1] - b[1]) < 1 && gap.some((p) => Math.abs(p.min[1] - (a[1] + 50)) < 60)
+              ? [Math.min(...gap.map((p) => p.min[0])), Math.max(...gap.map((p) => p.max[0]))] : undefined
+            if (!stair) return <Rail key={i} line={[a, b]} f={deck} />
+            const [l, r] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]
+            return (
+              <group key={i}>
+                {stair[0] - l > 200 && <Rail line={[[l, a[1]], [stair[0], a[1]]]} f={deck} />}
+                {r - stair[1] > 200 && <Rail line={[[stair[1], a[1]], [r, a[1]]]} f={deck} />}
+              </group>
+            )
+          })}
+        </>
+      )}
+    </>
+  )
+}
+
+/** Landings, outdoor steps and canopies of a proposal. */
+function Platforms({ h }: { h: House }) {
+  const g = h.exterior.ground
+  return (
+    <>
+      {(h.exterior.platforms ?? []).map((p) => (
+        <Box
+          key={`${p.min}${p.top}`} min={[p.min[0], p.thick ? p.top - p.thick : g - 100, p.min[1]]} max={[p.max[0], p.top, p.max[1]]}
+          color={p.kind === 'canopy' ? '#6a4038' : p.kind === 'deck' ? '#8f7466' : p.thick ? '#6f5d54' : '#aeb1b3'}
+        />
       ))}
     </>
   )
@@ -300,7 +352,7 @@ function Roof({ h }: { h: House }) {
     const eastEave = -t - e.eaves
     const westEave = Y + t + e.eaves
     const front = Y + t
-    const [dx0, dx1] = e.dormer.x
+    const [dx0, dx1] = e.dormer?.x ?? [0, 0]
     const ends: Pt = [-t - e.gables, X + t + e.gables]
     const band = (y: number, z: (y: number) => number, thick = ROOF_THICKNESS): Pt[] => [
       [y, z(y)], [r.mid, r.ridge], [r.mid, r.ridge - thick], [y, z(y) - thick],
@@ -308,9 +360,13 @@ function Roof({ h }: { h: House }) {
     const dormerEave = front + 330
     const slopes: { y: number; z: (y: number) => number; x: Pt }[] = [
       { y: eastEave, z: r.main, x: ends },
-      { y: westEave, z: r.main, x: [ends[0], dx0] },
-      { y: westEave, z: r.main, x: [dx1, ends[1]] },
-      { y: dormerEave, z: r.dormer, x: [dx0 - 220, dx1 + 220] },
+      ...(e.dormer
+        ? [
+          { y: westEave, z: r.main, x: [ends[0], dx0] as Pt },
+          { y: westEave, z: r.main, x: [dx1, ends[1]] as Pt },
+          { y: dormerEave, z: r.dormer, x: [dx0 - 220, dx1 + 220] as Pt },
+        ]
+        : [{ y: westEave, z: r.main, x: ends }]),
     ]
     const cheek: Pt[] = [[r.mid, r.ridge - 20], [front, r.dormer(front) - 120], [front, r.main(front) - 200]]
     const gable = gableSection(h, r, ROOF_THICKNESS)
@@ -322,7 +378,11 @@ function Roof({ h }: { h: House }) {
         gutter: { min: [s.x[0], s.z(s.y) - 170, s.y - 50] as Vec, max: [s.x[1], s.z(s.y) - 20, s.y + 50] as Vec },
         verge: [s.x[0] - 25, s.x[1]].map((x) => alongHouse(band(s.y, (y) => s.z(y) + 25, 260), x, x + 25)),
       })),
-      cheeks: [alongHouse(cheek, dx0, dx0 + 100), alongHouse(cheek, dx1 - 100, dx1)],
+      windows: (e.roofWindows ?? []).map(({ x, y: [y0, y1] }) => ({
+        frame: alongHouse([[y0, r.main(y0)], [y1, r.main(y1)], [y1, r.main(y1) + 90], [y0, r.main(y0) + 90]], ...x),
+        glass: slopePlane(x[0] + 70, x[1] - 70, [y1 - 60, r.main(y1 - 60) + 100], [y0 + 60, r.main(y0 + 60) + 100]),
+      })),
+      cheeks: e.dormer ? [alongHouse(cheek, dx0, dx0 + 100), alongHouse(cheek, dx1 - 100, dx1)] : [],
       gables: [alongHouse(gable, -t, 0), alongHouse(gable, X, X + t)],
     }
   }, [h, e, X, Y, t])
@@ -341,27 +401,32 @@ function Roof({ h }: { h: House }) {
         </group>
       ))}
       <Box min={[-t - e.gables, parts.r.ridge - 40, parts.r.mid - 110]} max={[X + t + e.gables, parts.r.ridge + 60, parts.r.mid + 110]} color="#6a4038" />
+      {parts.windows.map((w, i) => (
+        <group key={i}>
+          <Solid geometry={w.frame} color="#3a3d3f" />
+          <mesh geometry={w.glass}><meshStandardMaterial color="#8fb3c4" roughness={0.15} metalness={0.2} side={THREE.DoubleSide} /></mesh>
+        </group>
+      ))}
       {[...parts.cheeks, ...parts.gables].map((g, i) => <Solid key={i} geometry={g} color="#ffffff" map={boards} />)}
-      <Box min={[e.dormer.x[0], f, Y]} max={[e.dormer.x[1], e.dormer.eave - 140, Y + t]} color="#f1efe8" />
+      {e.dormer && <Box min={[e.dormer.x[0], f, Y]} max={[e.dormer.x[1], e.dormer.eave - 140, Y + t]} color="#f1efe8" />}
       {c && <Box min={[c.min[0], f, c.min[1]]} max={[c.max[0], c.top - 120, c.max[1]]} color="#3b3b3b" />}
       {c && <Box min={[c.min[0] - 70, c.top - 120, c.min[1] - 70]} max={[c.max[0] + 70, c.top, c.max[1] + 70]} color="#2f2f2f" />}
     </group>
   )
 }
 
-/** Plinth, porch and terrace. All dimensions are estimates. */
-function Outside({ h }: { h: House }) {
-  const { exterior: e, inner, outerWall: t } = h
+/** Today's porch (bislag). */
+function PorchModel({ h, p }: { h: House; p: NonNullable<House['exterior']['porch']> }) {
+  const { exterior: e, outerWall: t } = h
   const g = e.ground
-  const front = inner.y + t
   const porch = useMemo(() => {
-    const [x0, x1] = e.porch.x
-    const [y0, y1] = [-t - e.porch.depth, -t]
+    const [x0, x1] = p.x
+    const [y0, y1] = [-t - p.depth, -t]
     const mid = (x0 + x1) / 2
-    const { eave, ridge, floor } = e.porch
+    const { eave, ridge, floor } = p
     const over = 280
     const fall = (ridge - eave) / (mid - x0)
-    const [o0, o1] = e.porch.opening
+    const [o0, o1] = p.opening
     const windows = [x0 + 210, x1 - 920]
     const hole = (a: number): Pt[] => [[a, 760], [a, 2100], [a + 710, 2100], [a + 710, 760]]
     const facade: Pt[] = [
@@ -375,12 +440,52 @@ function Outside({ h }: { h: House }) {
     }
     return {
       y0, y1, x0, x1, o0, o1, floor, eave, windows,
-      base: slab([[x0, y0], [o0, y0], [o0, y0 + e.porch.steps.depth], [o1, y0 + e.porch.steps.depth], [o1, y0], [x1, y0], [x1, y1], [x0, y1]], e.ground - 100, floor),
+      base: slab([[x0, y0], [o0, y0], [o0, y0 + p.steps.depth], [o1, y0 + p.steps.depth], [o1, y0], [x1, y0], [x1, y1], [x0, y1]], e.ground - 100, floor),
       facade: acrossHouse(facade, y0, y0 + 120, windows.map(hole)),
       roof: [side(-1), side(1)].map((s) => acrossHouse(s, y0 - 350, y1)),
       lid: acrossHouse([[x0, eave], [x1, eave], [mid, ridge]], y1 - 60, y1),
     }
-  }, [e, t])
+  }, [e, p, t])
+  const WHITE = '#f1efe8'
+  return (
+    <group>
+      <Solid geometry={porch.base} color="#b5b2aa" />
+      {[1, 2].map((n) => {
+        const { depth, run, rise } = p.steps
+        const back = porch.y0 + depth - (n - 1) * run
+        return <Box key={n} min={[porch.o0, g - 100, n === 2 ? porch.y0 : back - run]} max={[porch.o1, porch.floor - n * rise, back]} color={n === 1 ? '#aeb1b3' : '#a3a6a8'} />
+      })}
+      {/* The ground rises to the lowest step. */}
+      <mesh position={[((porch.o0 + porch.o1) / 2) * M, (g + 125) * M, (porch.y0 - 700) * M]} receiveShadow>
+        <cylinderGeometry args={[1.5, 4.2, 0.25, 64]} />
+        <meshStandardMaterial color="#a7af8c" roughness={1} />
+      </mesh>
+      {porch.windows.map((x) => (
+        <group key={x}>
+          {[[x, x + 90, 760, 2100], [x + 620, x + 710, 760, 2100], [x, x + 710, 760, 850], [x, x + 710, 2010, 2100]].map(([a, b, c, d]) => (
+            <Box key={`${a}${b}${c}`} min={[a, c, porch.y0 - 20]} max={[b, d, porch.y0 + 100]} color="#66785f" />
+          ))}
+          <mesh position={[(x + 355) * M, 1430 * M, (porch.y0 + 50) * M]}>
+            <planeGeometry args={[0.55, 1.2]} />
+            <meshStandardMaterial color="#6f8792" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
+      {[porch.x0, porch.x1 - 120].map((x) => (
+        <Box key={x} min={[x, porch.floor, porch.y0 + 120]} max={[x + 120, porch.eave, porch.y1]} color={WHITE} />
+      ))}
+      <Solid geometry={porch.facade} color="#ffffff" map={boards} />
+      <Solid geometry={porch.lid} color={WHITE} />
+      {porch.roof.map((r, i) => <Solid key={i} geometry={r} color="#78473e" />)}
+    </group>
+  )
+}
+
+/** Plinth, porch and terrace. All dimensions are estimates. */
+function Outside({ h }: { h: House }) {
+  const { exterior: e, inner, outerWall: t } = h
+  const g = e.ground
+  const front = inner.y + t
   const [tx0, tx1] = e.terrace.x
   const deck = e.terrace.floor
   const far = front + e.terrace.depth
@@ -421,34 +526,8 @@ function Outside({ h }: { h: House }) {
       {cellar.map((c, i) => <Box key={i} min={c.min} max={c.max} color="#3a4244" />)}
       <CellarPit h={h} />
 
-      <Solid geometry={porch.base} color="#b5b2aa" />
-      {[1, 2].map((n) => {
-        const { depth, run, rise } = e.porch.steps
-        const back = porch.y0 + depth - (n - 1) * run
-        return <Box key={n} min={[porch.o0, g - 100, n === 2 ? porch.y0 : back - run]} max={[porch.o1, porch.floor - n * rise, back]} color={n === 1 ? '#aeb1b3' : '#a3a6a8'} />
-      })}
-      {/* The ground rises to the lowest step. */}
-      <mesh position={[((porch.o0 + porch.o1) / 2) * M, (g + 125) * M, (porch.y0 - 700) * M]} receiveShadow>
-        <cylinderGeometry args={[1.5, 4.2, 0.25, 64]} />
-        <meshStandardMaterial color="#a7af8c" roughness={1} />
-      </mesh>
-      {porch.windows.map((x) => (
-        <group key={x}>
-          {[[x, x + 90, 760, 2100], [x + 620, x + 710, 760, 2100], [x, x + 710, 760, 850], [x, x + 710, 2010, 2100]].map(([a, b, c, d]) => (
-            <Box key={`${a}${b}${c}`} min={[a, c, porch.y0 - 20]} max={[b, d, porch.y0 + 100]} color="#66785f" />
-          ))}
-          <mesh position={[(x + 355) * M, 1430 * M, (porch.y0 + 50) * M]}>
-            <planeGeometry args={[0.55, 1.2]} />
-            <meshStandardMaterial color="#6f8792" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
-          </mesh>
-        </group>
-      ))}
-      {[porch.x0, porch.x1 - 120].map((x) => (
-        <Box key={x} min={[x, porch.floor, porch.y0 + 120]} max={[x + 120, porch.eave, porch.y1]} color={WHITE} />
-      ))}
-      <Solid geometry={porch.facade} color="#ffffff" map={boards} />
-      <Solid geometry={porch.lid} color={WHITE} />
-      {porch.roof.map((r, i) => <Solid key={i} geometry={r} color="#78473e" />)}
+      {e.porch && <PorchModel h={h} p={e.porch} />}
+      <Platforms h={h} />
 
       <Solid geometry={terrace.body} color={DARK} />
       <mesh geometry={terrace.top} receiveShadow>
@@ -459,8 +538,8 @@ function Outside({ h }: { h: House }) {
         <Box key={`${x}${y}`} min={[x - 70, g - 100, y - 70]} max={[x + 70, deck - 230, y + 70]} color={CONCRETE} />
       )))}
       {/* Privacy screen to the south, railing to the west and at the corner by the stairs. */}
-      <Box min={[tx1 - 60, deck + 60, front]} max={[tx1, deck + 1750, front + 3500]} color={WHITE} />
-      <Box min={[tx1 - 60, deck + 60, front + 3500]} max={[tx1, deck + 1000, far]} color={WHITE} />
+      {e.terrace.screen !== false && <Box min={[tx1 - 60, deck + 60, front]} max={[tx1, deck + 1750, front + 3500]} color={WHITE} />}
+      {e.terrace.screen !== false && <Box min={[tx1 - 60, deck + 60, front + 3500]} max={[tx1, deck + 1000, far]} color={WHITE} />}
       <Box min={[tx1 - 1600, deck + 60, far - 60]} max={[tx1, deck + 1000, far]} color={WHITE} />
       {[deck + 80, deck + 950].map((z) => <Box key={z} min={[cx, z, far - 60]} max={[tx1 - 1600, z + 60, far]} color={WHITE} />)}
       {balusters.map((x) => <Box key={x} min={[x, deck + 80, far - 45]} max={[x + 40, deck + 960, far - 15]} color={WHITE} />)}
@@ -650,30 +729,37 @@ function StillShadows({ shown }: { shown: string }) {
   return null
 }
 
-function Rig({ open }: { open: boolean }) {
-  const { camera, controls, size, invalidate } = useThree()
-  const portrait = size.width < size.height
+/** Where the user last left the camera. Kept while the page is open, so changing proposal, floor or view never moves it. */
+let kept: { position: THREE.Vector3; target: THREE.Vector3 } | undefined
+
+/** The start view: from above the corner between the entrance and the bath gable, looking down into the rooms. */
+function startView(h: House, portrait: boolean) {
+  const { x0, x1, y0, y1 } = extent(h)
+  const target = new THREE.Vector3(((x0 + x1) / 2) * M, 0.5, ((y0 + y1) / 2) * M)
+  // Bigger houses need a little more distance to fit, narrow screens too.
+  const span = Math.max(0, x1 - x0 - 9570, y1 - y0 - 7190) * M
+  const radius = (portrait ? 27 : 23) + span * (portrait ? 0.9 : 0.75)
+  const position = new THREE.Vector3().setFromSpherical(new THREE.Spherical(radius, 0.74, Math.PI - 0.72)).add(target)
+  return { position, target }
+}
+
+function Rig({ h, flying }: { h: House; flying: boolean }) {
+  const { camera, size, invalidate } = useThree()
+  const [view] = useState(() => kept ?? startView(h, size.width < size.height))
+  const touched = useRef(false)
   useEffect(() => {
-    // From the garden side and south, as in the video. Further out on narrow screens.
-    const k = portrait ? 1.95 : 1.22
-    camera.position.set(4.4 + 11.5 * k, 7 * k, 5 + 15 * k)
+    camera.position.copy(view.position)
     invalidate()
-  }, [camera, portrait, invalidate])
-  useEffect(() => {
-    // Look down into the rooms when the roof is off. Keeps the direction and distance.
-    const c = controls as unknown as Controls | null
-    if (!c) return
-    const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(c.target))
-    if (open) s.radius = Math.max(s.radius, 24)
-    s.phi = open ? Math.min(s.phi, 0.62) : Math.max(s.phi, 1.2)
-    camera.position.setFromSpherical(s).add(c.target)
-    c.update()
-    invalidate()
-  }, [camera, controls, open, portrait, invalidate])
+  }, [camera, view, invalidate])
   return (
     <OrbitControls
-      makeDefault enableDamping target={[4.4, 1.9, 5]}
-      minDistance={4} maxDistance={45} maxPolarAngle={Math.PI * 0.495}
+      makeDefault enableDamping target={view.target}
+      minDistance={4} maxDistance={50} maxPolarAngle={Math.PI * 0.495}
+      onStart={() => { touched.current = true }}
+      onChange={(e) => {
+        const c = e?.target as Controls | undefined
+        if (c && touched.current && !flying) kept = { position: camera.position.clone(), target: c.target.clone() }
+      }}
     />
   )
 }
@@ -681,15 +767,22 @@ function Rig({ open }: { open: boolean }) {
 /** The room behind the point that was hit: works on floors, inner walls and the facade. */
 function roomAt(e: ThreeEvent<MouseEvent>, h: House, shapes: RoomShape[], storey: StoreyId | 'all'): RoomShape | undefined {
   const up = h.exterior.upperFloor
-  for (const step of [0.02, 0.45]) {
-    const p = e.point.clone().addScaledVector(e.ray.direction, step)
+  if (e.point.y / M < h.exterior.claddingBottom) return undefined
+  const room = (p: THREE.Vector3): RoomShape | undefined => {
     const height = p.y / M
-    if (height > up + h.storeyHeight['2'] || e.point.y / M < h.exterior.claddingBottom) continue
+    if (height > up + h.storeyHeight['2']) return undefined
     const level: StoreyId = storey === '1' ? '1' : storey === '2' && height > up - 700 ? '2' : height > up - 150 ? '2' : '1'
-    const hit = shapes.find((s) => s.room.storey === level && contains(s.outline, [p.x / M, p.z / M]))
+    return shapes.find((s) => s.room.storey === level && contains(s.outline, [p.x / M, p.z / M]))
+  }
+  for (const step of [0.02, 0.45]) {
+    const hit = room(e.point.clone().addScaledVector(e.ray.direction, step))
     if (hit) return hit
   }
-  return undefined
+  // An outer wall seen from the side: go straight in through it.
+  const normal = e.face?.normal.clone().transformDirection(e.object.matrixWorld)
+  if (!normal || Math.abs(normal.y) > 0.3) return undefined
+  // Wall models can be mirrored, so the normal may point either way: in is away from the camera.
+  return room(e.point.clone().addScaledVector(normal, 0.35 * Math.sign(normal.dot(e.ray.direction))))
 }
 
 export default function House3D(props: {
@@ -710,7 +803,10 @@ export default function House3D(props: {
   const visible = (s: StoreyId) => s === '1' || storey !== '1'
   const outer = rect([-h.outerWall, -h.outerWall], [h.inner.x + h.outerWall, h.inner.y + h.outerWall])
   const hatch = h.stairs.hatch
-  const upperSlab = useMemo(() => slab(outer, up - 240, up - 4, [hatch]), [h])
+  const upperSlab = useMemo(() => {
+    const built = clip.union([outer], ...(h.wings ?? []).filter(twoStorey).map((w): [Pt[]] => [rect(w.min, w.max)]))
+    return clip.difference(built, [hatch]).map((p) => slab(p[0].slice(0, -1) as Pt[], up - 240, up - 4, p.slice(1).map((r) => r.slice(0, -1) as Pt[])))
+  }, [h])
   // Upstairs floors stop at the stair opening, whichever rooms it crosses.
   const floors = useMemo(
     () => shapes.flatMap((s) => {
@@ -742,7 +838,7 @@ export default function House3D(props: {
         position={sunAt(h)} intensity={2.1} color="#fff3df" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
         shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-camera-far={60}
       />
-      <Rig open={storey !== 'all'} />
+      <Rig h={h} flying={!!flying} />
       <StillShadows shown={`${storey} ${interior}`} />
       <FlyTo target={flying} onDone={() => { if (flying) { setFlying(undefined); props.onPick(flying) } }} />
 
@@ -767,10 +863,10 @@ export default function House3D(props: {
           <Box key={s.id} min={[s.min[0], level(s.storey), s.min[1]]} max={[s.max[0], level(s.storey) + (s.height ?? h.storeyHeight[s.storey] - 2), s.max[1]]} color="#dedad0" />
         ))}
         <StairsModel h={h} />
-        {visible('2') && <><Solid geometry={upperSlab} color="#f1efe8" /><HatchRail h={h} /><RoofTerrace h={h} /></>}
+        {visible('2') && <>{upperSlab.map((g, i) => <Solid key={i} geometry={g} color="#f1efe8" />)}<HatchRail h={h} /><RoofTerrace h={h} /></>}
         {interior && h.items.filter((i) => visible(i.storey)).map((i) => <ItemModel key={i.id} i={i} floor={level(i.storey)} />)}
         <Outside h={h} />
-        {(h.wings ?? []).map((w) => <WingModel key={w.id} h={h} w={w} roof={visible('2')} />)}
+        {(h.wings ?? []).map((w) => <WingModel key={w.id} h={h} w={w} roof={twoStorey(w) ? storey === 'all' : visible('2')} />)}
         {storey === 'all' && <Roof h={h} />}
       </group>
 

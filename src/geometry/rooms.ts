@@ -1,6 +1,7 @@
 import clip, { type MultiPolygon, type Polygon } from 'polygon-clipping'
 import type { House, Pt, Room, StoreyId } from '../house/types'
 import { wallQuad } from './walls'
+import { wingHas, wingReach } from './wingroof'
 
 export interface RoomShape {
   room: Room
@@ -61,7 +62,7 @@ export const headroomRun = (r: Room, s: Room['slopes'][number]) =>
 
 /** Finds each room as the open area around its seed. Remove a wall and two rooms become one. */
 export function findRooms(h: House, storey: StoreyId): RoomShape[] {
-  const wings = storey === '1' ? (h.wings ?? []).map((w): Polygon => [rect(w.min, w.max)]) : []
+  const wings = (h.wings ?? []).filter((w) => wingHas(w, storey)).map((w): Polygon => [rect(...wingReach(h, w))])
   const open = clip.difference(clip.union([rect([0, 0], [h.inner.x, h.inner.y])], ...wings), solidArea(h, storey))
   return h.rooms.filter((r) => r.storey === storey).map((room) => {
     const found = open.find((p) => contains(p[0] as Pt[], room.seed))

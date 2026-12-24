@@ -27,8 +27,9 @@ const at = (fx, fy) => async (page) => {
 const results = await Promise.all([
   check('#/3d/1', 'plan/1/kjokken', tag('Kjøkken')),
   check('#/3d/2', 'plan/2/loftstue', tag('Loftstue')),
-  check('#/3d/all', 'plan/1/tv-stue', at(0.59, 0.62)),
-  check('#/3d/all', '3d/2', at(0.33, 0.2)),
+  // From the start view: the ground-floor wall of the TV-stue in the bath gable, and the roof.
+  check('#/3d/all', 'plan/1/tv-stue', at(0.2, 0.57)),
+  check('#/3d/all', '3d/2', at(0.5, 0.35)),
 ])
 await browser.close()
 process.exit(results.every(Boolean) ? 0 : 1)

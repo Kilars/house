@@ -29,13 +29,13 @@ export function SectionView({ house: h }: { house: House }) {
   const s = useMemo(() => section(h), [h])
   const { inner, outerWall: t, exterior: e } = h
   const front = inner.y + t
-  const { terrace } = s
+  const { terrace, out } = s
   const deep = s.basement.z0 - 600
   const groundPoly: Pt[] = [
-    ...s.ground.east.slice().reverse(), [-t, e.ground], [-t, deep],
+    ...s.ground.east.slice().reverse(), [out.y0, e.ground], [out.y0, deep],
     [s.ground.east[s.ground.east.length - 1][0], deep],
   ]
-  const groundWest: Pt[] = [[front, e.ground], ...s.ground.west, [s.ground.west[s.ground.west.length - 1][0], deep], [front, deep]]
+  const groundWest: Pt[] = [[out.y1, e.ground], ...s.ground.west, [s.ground.west[s.ground.west.length - 1][0], deep], [out.y1, deep]]
   const stair: Pt[] = s.steps.length
     ? [[s.steps[0].y0, 0], ...s.steps.flatMap((b): Pt[] => [[b.y0, b.z1], [b.y1, b.z1]]), [s.steps[s.steps.length - 1].y1, 0]]
     : []
@@ -56,9 +56,9 @@ export function SectionView({ house: h }: { house: House }) {
 
       <path d={poly(groundPoly)} fill="url(#earth)" />
       <path d={poly(groundWest)} fill="url(#earth)" />
-      <path d={poly([[-t, e.ground], [-t, deep], [front, deep], [front, e.ground]])} fill="url(#earth)" />
-      <path d={line([...s.ground.east.slice().reverse(), [-t, e.ground]])} className="ground-line" />
-      <path d={line([[front, e.ground], ...s.ground.west])} className="ground-line" />
+      <path d={poly([[out.y0, e.ground], [out.y0, deep], [out.y1, deep], [out.y1, e.ground]])} fill="url(#earth)" />
+      <path d={line([...s.ground.east.slice().reverse(), [out.y0, e.ground]])} className="ground-line" />
+      <path d={line([[out.y1, e.ground], ...s.ground.west])} className="ground-line" />
 
       {/* Basement: only its height is known. */}
       <path d={box(s.basement)} className="basement" />
@@ -70,6 +70,14 @@ export function SectionView({ house: h }: { house: House }) {
         <path key={a} d={box({ y0: a, y1: b, z0: s.basement.z0 - 150, z1: e.claddingBottom })} className="concrete" />
       ))}
       <path d={box({ y0: 0, y1: inner.y, z0: -240, z1: 0 })} className="slab" />
+      {/* Wings: plinth and floor, and the roof when it is lower than the house. */}
+      {s.wings.map((w) => (
+        <g key={w.id}>
+          <path d={box({ y0: w.y0, y1: w.y1, z0: e.ground - 500, z1: e.claddingBottom })} className="concrete" />
+          <path d={box({ y0: w.y0, y1: w.y1, z0: -240, z1: 0 })} className="slab" />
+          {w.roof.length > 0 && <path d={poly(w.roof)} className="roof" />}
+        </g>
+      ))}
 
       {s.porch && (
         <g className="porch">

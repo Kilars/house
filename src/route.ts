@@ -4,7 +4,7 @@ import type { StoreyId } from './house/types'
 /** The whole view state lives in the URL, so any view can be shared as a link. */
 export interface Route {
   view: '3d' | 'plan' | 'snitt'
-  /** 'all' shows the complete house, only in 3D. */
+  /** 'all' shows the complete house, only in 3D. The ground floor unless the URL says otherwise. */
   storey: StoreyId | 'all'
   room?: string
   interior: boolean
@@ -20,7 +20,7 @@ export function parse(hash: string): Route {
   const isPlan = view === 'plan'
   return {
     view: isPlan ? 'plan' : view === 'snitt' ? 'snitt' : '3d',
-    storey: storey === '1' || storey === '2' ? storey : isPlan ? '1' : 'all',
+    storey: storey === '2' ? '2' : storey === 'all' && !isPlan ? 'all' : '1',
     room: isPlan && room ? room : undefined,
     interior: new URLSearchParams(query).has('interior'),
     technical: new URLSearchParams(query).has('teknisk'),
@@ -30,7 +30,8 @@ export function parse(hash: string): Route {
 
 export function href(r: Route): string {
   const forslag = r.variant ? `forslag=${r.variant}` : ''
-  if (r.view === 'snitt') return `#/snitt${forslag ? `?${forslag}` : ''}`
+  // The section shows both floors, but keeps the chosen one for the way back.
+  if (r.view === 'snitt') return `#/snitt/${r.storey}${forslag ? `?${forslag}` : ''}`
   const storey = r.view === 'plan' && r.storey === 'all' ? '1' : r.storey
   const room = r.view === 'plan' && r.room ? `/${r.room}` : ''
   const query = [forslag, r.interior && 'interior', r.view === 'plan' && r.technical && 'teknisk'].filter(Boolean).join('&')

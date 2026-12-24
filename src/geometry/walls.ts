@@ -1,4 +1,5 @@
 import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
+import { wingBends, wingCeilingAt } from './wingroof'
 
 export const wallLength = (w: Wall) => Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])
 
@@ -46,6 +47,14 @@ export function ceilingAt(h: House, y: number): number {
 /** Top edge of a wall as [distance along, height], from start to end. */
 export function topProfile(h: House, w: Wall): Pt[] {
   const len = wallLength(w)
+  const wing = w.storey === '2' && w.wing ? h.wings?.find((x) => x.id === w.wing) : undefined
+  if (wing) {
+    const { axis, at } = wingBends(h, wing)
+    const [dx, dy] = direction(w)
+    const [d, a] = axis === 'x' ? [dx, w.a[0]] : [dy, w.a[1]]
+    const bends = Math.abs(d) < 1e-6 ? [] : at.map((v) => (v - a) / d).filter((s) => s > 1 && s < len - 1)
+    return [0, ...bends.sort((p, q) => p - q), len].map((s) => [s, wingCeilingAt(h, wing, ...wallPoint(w, s))])
+  }
   if (w.storey === '1' || w.top === 'flat') {
     const z = h.storeyHeight[w.storey]
     return [[0, z], [len, z]]

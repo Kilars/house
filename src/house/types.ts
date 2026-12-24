@@ -43,6 +43,8 @@ export interface Wall {
   outside?: 1 | -1
   /** Upper floor: 'roof' follows the sloped ceiling, 'flat' goes to full height. */
   top: 'roof' | 'flat'
+  /** Proposals: the wing this wall belongs to. Upstairs its top follows the roof of that wing. */
+  wing?: string
 }
 
 /** Something solid standing in a room, such as the chimney. */
@@ -103,10 +105,11 @@ export interface Exterior {
   pitch: number
   eaves: number
   gables: number
-  dormer: { x: [number, number]; eave: number }
+  /** Left out when a proposal builds a wing in its place. */
+  dormer?: { x: [number, number]; eave: number }
   chimney?: { min: Pt; max: Pt; top: number }
-  /** The steps are cut into the porch floor, inside the opening. */
-  porch: {
+  /** The steps are cut into the porch floor, inside the opening. Left out when a proposal builds in its place. */
+  porch?: {
     x: [number, number]; depth: number; floor: number; eave: number; ridge: number
     opening: [number, number]; steps: { depth: number; run: number; rise: number }
   }
@@ -114,7 +117,22 @@ export interface Exterior {
   terrace: {
     x: [number, number]; depth: number; floor: number
     cut: { x: number; y: number }; steps: { count: number; run: number; rise: number }
+    /** The privacy screen towards the bath gable; false when a wing stands there. */
+    screen?: false
   }
+  /** Proposals: windows in the main roof, as they lie on the plan. */
+  roofWindows?: { id: string; x: [number, number]; y: [number, number] }[]
+  /** Proposals: landings, outdoor steps and canopies. */
+  platforms?: Platform[]
+}
+
+/** A flat box outdoors: from the ground up to `top`, or only `thick` when it hangs free (open steps, a canopy). */
+export interface Platform {
+  min: Pt
+  max: Pt
+  top: number
+  thick?: number
+  kind: 'deck' | 'step' | 'canopy'
 }
 
 export interface House {
@@ -138,7 +156,7 @@ export interface House {
   basementStair?: BasementStair
   /** Proposals: a beam in the ceiling where a load-bearing wall was taken out. */
   beams?: Beam[]
-  /** Proposals: low one-storey wings built on to any side, each with its own roof. Their walls are in `walls`. */
+  /** Proposals: wings built on to any side, each with its own roof. Their walls are in `walls`. */
   wings?: Wing[]
   /** Trees and shrubs around the house, standing on the ground. */
   garden: Plant[]
@@ -146,17 +164,20 @@ export interface House {
 }
 
 /**
- * A one-storey wing: `min`/`max` are the outer faces of its walls on the plan. Roof heights are above
- * the ground floor, at the top of the structure. 'pent' falls towards `falls`; 'gable' has its ridge along `ridge`.
+ * A wing: `min`/`max` are the outer faces of its walls on the plan, one of them flush with an outer wall of the house.
+ * Roof heights are above the ground floor, at the top of the structure. 'pent' falls towards `falls`; 'gable' has its
+ * ridge along `ridge`; 'flat' can carry a roof terrace (`deck`).
  */
 export interface Wing {
   id: string
   min: Pt
   max: Pt
+  /** One storey unless said otherwise. */
+  storeys?: StoreyId[]
   roof:
     | { kind: 'pent'; falls: 'x-' | 'x+' | 'y-' | 'y+'; low: number; high: number }
     | { kind: 'gable'; ridge: 'x' | 'y'; eave: number; pitch: number }
-    | { kind: 'flat'; top: number }
+    | { kind: 'flat'; top: number; deck?: true }
 }
 
 export interface Beam {

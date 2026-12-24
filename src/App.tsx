@@ -3,7 +3,7 @@ import { cm, m2 } from './format'
 import { findRooms, type RoomShape } from './geometry/rooms'
 import { house } from './house'
 import type { House, StoreyId } from './house/types'
-import { VARIANT_NOTES, VARIANTS, variantById, type Variant } from './house/variants'
+import { GROUPS, groupOf, VARIANT_NOTES, variantById, type Variant } from './house/variants'
 import { downloadDxf, downloadPdf } from './export'
 import { useRoute } from './route'
 import { Plan, roomOpenings } from './views/Plan'
@@ -25,7 +25,7 @@ function Choice<T extends string>(props: { label: string; value: T; options: [T,
   )
 }
 
-/** The hamburger menu: the house as it stands, or one of the proposals. */
+/** The hamburger menu: the house as it stands, or one of the proposals, in a section for each place to build on. */
 function VariantMenu({ current, onPick }: { current?: Variant; onPick: (id?: string) => void }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -37,10 +37,6 @@ function VariantMenu({ current, onPick }: { current?: Variant; onPick: (id?: str
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close) }
   }, [open])
   const pick = (id?: string) => { setOpen(false); onPick(id) }
-  const options: { id?: string; name: string; text: string }[] = [
-    { name: 'Huset i dag', text: 'Slik huset står, oppmålt.' },
-    ...VARIANTS.map((v) => ({ id: v.id, name: `${v.name}: ${v.title}`, text: v.summary })),
-  ]
   return (
     <div className="menu" ref={ref}>
       <button type="button" className="menu-button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
@@ -48,24 +44,46 @@ function VariantMenu({ current, onPick }: { current?: Variant; onPick: (id?: str
         <span className="menu-title">{current ? <>{current.name} <small>{current.title}</small></> : 'Huset i dag'}</span>
       </button>
       {open && (
-        <ul className="menu-list">
-          {options.map((o) => (
-            <li key={o.id ?? 'asis'}>
-              <button type="button" aria-current={current?.id === o.id} onClick={() => pick(o.id)}>
-                <b>{o.name}</b>
-                <span>{o.text}</span>
-              </button>
-            </li>
+        <div className="menu-list">
+          <button type="button" aria-current={!current} onClick={() => pick()}>
+            <b>Huset i dag</b>
+            <span>Slik huset står, oppmålt.</span>
+          </button>
+          {GROUPS.map((g) => (
+            <section key={g.id} aria-labelledby={`menu-${g.id}`}>
+              <h2 id={`menu-${g.id}`}>{g.name}</h2>
+              <p>{g.text}</p>
+              <ul>
+                {g.variants.map((v) => (
+                  <li key={v.id}>
+                    <button
+                      type="button" aria-current={current?.id === v.id} onClick={() => pick(v.id)}
+                      ref={(el) => { if (el && current?.id === v.id) el.scrollIntoView({ block: 'nearest' }) }}
+                    >
+                      <b>{v.name.split(' ').at(-1)}</b>
+                      <span>{v.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   )
 }
 
-function VariantFacts({ v }: { v: Variant }) {
+function VariantFacts({ v, onPick }: { v: Variant; onPick: (id: string) => void }) {
+  const group = groupOf(v)
   return (
     <section className="facts variant">
+      <div className="siblings" role="group" aria-label={`Løsninger i ${group.name}`}>
+        <span>{group.name}</span>
+        {group.variants.map((o) => (
+          <button key={o.id} type="button" aria-pressed={o === v} title={o.title} onClick={() => onPick(o.id)}>{o.name.split(' ').at(-1)}</button>
+        ))}
+      </div>
       <h2>{v.name}: {v.title}</h2>
       <p>{v.summary}</p>
       <ul className="changes">{v.changes.map((c) => <li key={c}>{c}</li>)}</ul>
@@ -192,7 +210,7 @@ export function App() {
 
       <aside>
         {route.view === 'snitt' && <SectionFacts house={h} sketch={!!variant} />}
-        {route.view !== 'snitt' && variant && !room && <VariantFacts v={variant} />}
+        {route.view !== 'snitt' && variant && !room && <VariantFacts v={variant} onPick={(id) => go({ variant: id, room: undefined })} />}
         {route.view !== 'snitt' && room && (
           <>
             <button type="button" className="back" onClick={() => go({ room: undefined })}>← Hele {planStorey}. etasje</button>

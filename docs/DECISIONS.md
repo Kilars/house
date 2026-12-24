@@ -26,7 +26,7 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
 - More proposals, and IFC, sections and facades for an architect.
 
 ## Variants (2026-12-23)
-- Proposals live in `src/house/variants.ts` as changes on top of `asis.ts`, chosen from the hamburger menu («Huset i dag», «Forslag A», …), `?forslag=a` in the URL.
+- Proposals live in `src/house/variants/` as changes on top of `asis.ts`, chosen from the hamburger menu («Huset i dag», «Bad A», …), `?forslag=a` in the URL.
 - Every proposal has all the must-haves in `02-processed/wishes.md` (gentler stairs, higher and dry basement, extension south, bigger kitchen, bigger upstairs bathroom, stove in the spisestue removed). They differ in how.
 - The chimney stays: it serves the stove in the TV-stue.
 - New openings in old walls are marked `beam`. New things are `proposed`, never shown as measured.
@@ -64,6 +64,26 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
   the loftstue, void with roof window over the landing), now with the plain two-storey extension: bath about 15 m² through
   the old gable on both storeys (bath over bath), office upstairs in the extension, laundry in the old toilet. No axis.
   Every proposal change is reviewed with the plan-review skill (owner).
+- Sixth round (2026-12-24, owner): the menu has one section per place to build; inside a section the footprint is about the same
+  and the proposals differ in the stair and the key rooms. The first four are now «Bad A–D» (ids `a`–`d`, so old links work). New:
+  - Hage (beside the terrace): A narrow, two storeys, stair in the hall; B the same with the stair in the bath and the bedroom
+    in the wing; C wide and low, office behind the stair.
+  - Vinkel (other L and T shapes): A Bad B carried round the corner, living room round a sunny court; B Bad C with a ground-floor
+    bedroom; C the dormer grown into a two-storey wing; D a low wing with a roof terrace from the dormer.
+  - Kjøkken (evening sun): A two storeys, bedroom out, office with roof windows in the middle room; B dining room with a
+    roof terrace from the bedroom; C evening room with a roof terrace that also has a stair to the garden, office under the dormer.
+  - Inngang (in place of the porch): A the stair in the bay; B the upstairs bath in the bay.
+  Four stairs cover them all: the hall stair (`HALL_STAIR`), the straight stair in the bath without an extension there
+  (`BATH_STAIR`, two baths of about 5 m²), and the L and U from Bad B and C.
+- Roof terraces are back only where the owner asked for them: away from the bath gable, in the sun of the afternoon and evening.
+- Rejected in that round: a wing in front of the spisestue (takes the evening sun from the terrace); the upstairs bath in the
+  middle room of Kjøkken A (new pipes through the spisestue); the whole kitchen moved into the wing in Kjøkken B (pipes 3–4 m).
+- Review input (2026-12-24, owner): the plan review reads the 2D plans only and asks for the best room assignment and structure.
+  `src/geometry/planfacts.ts` gives a plan as text; tests check daylight, reachable rooms and clear floor at both ends of the stair.
+  That last one found that the U-stair in Bad C ended 29 cm from the laundry wall. It now has 8 + 4 treads instead of 6 + 6,
+  which leaves 0.9 m.
+- Start view (2026-12-24, owner): 3D opens on the ground floor, from above the corner between the entrance side and the bath
+  gable. Switching view, floor or proposal keeps the floor and the camera.
 - Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases

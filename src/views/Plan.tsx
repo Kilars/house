@@ -4,6 +4,7 @@ import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/ro
 import { treads } from '../geometry/stairs'
 import { northRotation, planDir } from '../geometry/orientation'
 import { extent } from '../geometry/wings'
+import { wingHas } from '../geometry/wingroof'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import type { House, Item, Opening, Pt, StoreyId, Wall } from '../house/types'
 
@@ -69,21 +70,36 @@ export function ExtensionMark({ h, storey }: { h: House; storey: StoreyId }) {
   )
 }
 
-/** Low wings in green: 'TILBYGG' on the ground floor, their roof seen from above on the upper floor. */
+/** Wings in green on the storeys they have; above that, their roof or roof terrace seen from above. */
 export function WingMarks({ h, storey }: { h: House; storey: StoreyId }) {
   return (
     <>
       {(h.wings ?? []).map((w) => {
         const [x0, y0] = w.min
         const [x1, y1] = w.max
-        const ground = storey === '1'
+        const built = wingHas(w, storey)
+        const deck = w.roof.kind === 'flat' && w.roof.deck
         return (
-          <g key={w.id} className={ground ? 'ext' : 'ext terrace'}>
+          <g key={w.id} className={built ? 'ext' : deck ? 'ext deck' : 'ext terrace'}>
             <path d={d([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])} />
-            {!ground && <text x={(x0 + x1) / 2} y={(y0 + y1) / 2} fontSize={200} dy={70}>TAK</text>}
+            {!built && <text x={(x0 + x1) / 2} y={(y0 + y1) / 2} fontSize={deck ? 230 : 200} dy={70}>{deck ? 'TAKTERRASSE' : 'TAK'}</text>}
           </g>
         )
       })}
+    </>
+  )
+}
+
+/** Windows in the slope, seen from above. */
+export function RoofWindows({ h }: { h: House }) {
+  return (
+    <>
+      {(h.exterior.roofWindows ?? []).map((w) => (
+        <g key={w.id} className="roof-window">
+          <path d={d([[w.x[0], w.y[0]], [w.x[1], w.y[0]], [w.x[1], w.y[1]], [w.x[0], w.y[1]]])} />
+          <text x={(w.x[0] + w.x[1]) / 2} y={(w.y[0] + w.y[1]) / 2 + 40} fontSize={120}>takvindu</text>
+        </g>
+      ))}
     </>
   )
 }
@@ -298,9 +314,10 @@ function OutsidePlan({ h }: { h: House }) {
   const [t, front] = [h.outerWall, h.inner.y + h.outerWall]
   return (
     <g className="outside">
-      <path d={`M${porch.x[0]} ${-t}V-900M${porch.x[1]} ${-t}V-900`} />
+      {porch && <path d={`M${porch.x[0]} ${-t}V-900M${porch.x[1]} ${-t}V-900`} />}
+      {(h.exterior.platforms ?? []).filter((p) => p.kind !== 'canopy').map((p) => <path key={`${p.min}`} fill="none" d={d([p.min, [p.max[0], p.min[1]], p.max, [p.min[0], p.max[1]]])} />)}
       <path d={`M${terrace.x[0]} ${front}V${front + 850}M${terrace.x[1]} ${front}V${front + 850}`} />
-      <text x={porch.x[1] - 420} y={-450} fontSize={150}>Bislag*</text>
+      {porch && <text x={porch.x[1] - 420} y={-450} fontSize={150}>Bislag*</text>}
       <text x={terrace.x[0] + 700} y={front + 500} fontSize={150}>Terrasse*</text>
     </g>
   )
@@ -362,6 +379,7 @@ export function Plan(props: {
         {shapes.filter((s) => !room || s === room).map((s) => <CeilingLines key={s.room.id} s={s} />)}
         {!room && <ExtensionMark h={h} storey={storey} />}
         {!room && <WingMarks h={h} storey={storey} />}
+        {storey === '2' && <RoofWindows h={h} />}
         <Stairs h={h} storey={storey} />
         {storey === '1' && <BasementStairMark h={h} />}
         {room && shapes.filter((s) => s !== room).map((s) => <path key={s.room.id} d={d(s.outline)} className="veil" />)}

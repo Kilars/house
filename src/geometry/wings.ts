@@ -1,30 +1,7 @@
 import * as THREE from 'three'
 import type { House, Pt, Wing } from '../house/types'
-import { M } from './solids3d'
-
-/** Height of the top of a wing's roof structure at plan point x, y (mm above the ground floor). */
-export function wingRoofAt(w: Wing, x: number, y: number): number {
-  const r = w.roof
-  const [x0, y0] = w.min
-  const [x1, y1] = w.max
-  if (r.kind === 'flat') return r.top
-  if (r.kind === 'pent') {
-    const t = r.falls === 'x-' ? (x1 - x) / (x1 - x0) : r.falls === 'x+' ? (x - x0) / (x1 - x0) : r.falls === 'y-' ? (y1 - y) / (y1 - y0) : (y - y0) / (y1 - y0)
-    return r.high + (r.low - r.high) * t
-  }
-  const tan = Math.tan((r.pitch * Math.PI) / 180)
-  const off = r.ridge === 'x' ? Math.abs(y - (y0 + y1) / 2) : Math.abs(x - (x0 + x1) / 2)
-  const half = r.ridge === 'x' ? (y1 - y0) / 2 : (x1 - x0) / 2
-  return r.eave + (half - off) * tan
-}
-
-/** Where a gable roof's two halves meet, so boxes can be split there. */
-export function wingSplits(w: Wing): { xs: number[]; ys: number[] } {
-  const [x0, y0] = w.min
-  const [x1, y1] = w.max
-  if (w.roof.kind !== 'gable') return { xs: [x0, x1], ys: [y0, y1] }
-  return w.roof.ridge === 'x' ? { xs: [x0, x1], ys: [y0, (y0 + y1) / 2, y1] } : { xs: [x0, (x0 + x1) / 2, x1], ys: [y0, y1] }
-}
+import { M, roofLines } from './solids3d'
+import { attachedTo, wingRoofAt } from './wingroof'
 
 /** Box over a plan rectangle whose top and bottom heights vary linearly across it (in mm, flat-shaded). */
 export function tiltedBox(x0: number, x1: number, y0: number, y1: number, top: (x: number, y: number) => number, bottom: (x: number, y: number) => number): THREE.BufferGeometry {
@@ -41,6 +18,74 @@ export function tiltedBox(x0: number, x1: number, y0: number, y1: number, top: (
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.computeVertexNormals()
   return g
+}
+
+/** One plane of a roof: its plan outline, the height over it, and the direction down the slope (for the tiles). */
+function plate(outline: Pt[], top: (x: number, y: number) => number, thick: number, down: Pt) {
+  const flat = outline.map(([x, y]) => new THREE.Vector2(x, y))
+  const ccw = THREE.ShapeUtils.area(flat) > 0
+  const ring = ccw ? outline : outline.slice().reverse()
+  const tris = THREE.ShapeUtils.triangulateShape(ring.map(([x, y]) => new THREE.Vector2(x, y)), [])
+  const v = ([x, y]: Pt, dz: number) => [x * M, (top(x, y) + dz) * M, y * M]
+  const pitch = Math.hypot(1, top(0, 0) - top(down[0], down[1]))
+  const uv = ([x, y]: Pt) => [(x * down[1] - y * down[0]) * M, -(x * down[0] + y * down[1]) * pitch * M]
+  // Counter-clockwise on the plan (x, y) is clockwise seen from above (y is z), so the top is turned round.
+  const surface = new THREE.BufferGeometry()
+  surface.setAttribute('position', new THREE.Float32BufferAttribute(tris.flatMap(([a, b, c]) => [a, c, b].flatMap((i) => v(ring[i], thick + 12))), 3))
+  surface.setAttribute('uv', new THREE.Float32BufferAttribute(tris.flatMap(([a, b, c]) => [a, c, b].flatMap((i) => uv(ring[i]))), 2))
+  surface.computeVertexNormals()
+  const sides = ring.flatMap((p, i) => {
+    const q = ring[(i + 1) % ring.length]
+    return [v(p, 0), v(p, thick), v(q, thick), v(p, 0), v(q, thick), v(q, 0)].flat()
+  })
+  const body = new THREE.BufferGeometry()
+  body.setAttribute('position', new THREE.Float32BufferAttribute([
+    ...tris.flatMap(([a, b, c]) => [a, c, b].flatMap((i) => v(ring[i], thick))),
+    ...tris.flatMap(([a, b, c]) => [a, b, c].flatMap((i) => v(ring[i], 0))),
+    ...sides,
+  ], 3))
+  body.computeVertexNormals()
+  return { surface, body }
+}
+
+/**
+ * The two planes of a gabled wing. Against a long side of the house they run on until they meet the main roof
+ * (the valley), so the wing's ridge dies into the main slope.
+ */
+export function gableRoof(h: House, w: Wing, thick: number, eaves: number, verge: number) {
+  if (w.roof.kind !== 'gable') return []
+  const side = attachedTo(h, w)
+  const t = h.outerWall
+  const main = roofLines(h).main
+  const at = (x: number, y: number) => wingRoofAt(w, x, y)
+  const [x0, y0] = w.min
+  const [x1, y1] = w.max
+  if (w.roof.ridge === 'x') {
+    const mid = (y0 + y1) / 2
+    const [a, b] = [side === 'bath' ? x0 : x0 - verge, side === 'kitchen' ? x1 : x1 + verge]
+    return [
+      plate([[a, y0 - eaves], [b, y0 - eaves], [b, mid], [a, mid]], at, thick, [0, -1]),
+      plate([[a, mid], [b, mid], [b, y1 + eaves], [a, y1 + eaves]], at, thick, [0, 1]),
+    ]
+  }
+  const mid = (x0 + x1) / 2
+  const garden = side === 'garden'
+  const wall = garden ? h.inner.y + t : -t
+  const far = garden ? y1 + verge : y0 - verge
+  /** Where the wing's roof surface at height z meets the main roof, or the wall below the eaves. */
+  const meet = (z: number) => {
+    const into = Math.max(0, (z - main(wall)) / h.ceiling.tan)
+    return garden ? wall - into : wall + into
+  }
+  return [-1, 1].map((s) => {
+    const edge = s < 0 ? x0 - eaves : x1 + eaves
+    const zEdge = at(edge, 0) + thick
+    const zMid = at(mid, 0) + thick
+    const wallTop = main(wall)
+    // Where this plane passes the main roof's edge at the wall.
+    const knee = zEdge < wallTop && zMid > wallTop ? [[edge + ((wallTop - zEdge) / (zMid - zEdge)) * (mid - edge), wall] as Pt] : []
+    return plate([[edge, far], [edge, meet(zEdge)], ...knee, [mid, meet(zMid)], [mid, far]], at, thick, [s, 0])
+  })
 }
 
 /** Plan extent of the house and its wings: inside corner to inside corner, as `inner` would be. */

@@ -55,3 +55,10 @@ The first A and B took each wish too literally. Wanted instead: one integrated p
 - "Extension to the south" was read as the bath gable in A and B. C, D and E try the sunny sides instead: the garden side (C),
   the bath gable with a link (D) and the kitchen gable (E).
 
+## Sections per extension (owner, 2026-12-24)
+- One section in the menu per place to build («Tilbygg bad» holds the first four). Inside a section the variants are about how the
+  stair and some key rooms are solved. Go wide: the garden next to the terrace, other L shapes, the kitchen side, also one with
+  a roof terrace.
+- The plan review should only see the 2D plan: given this plan, what is the best room assignment and structure?
+- Start view: 3D, ground floor, from above the corner between the entrance and the bath gable. Switching must not jump to
+  another viewpoint or to the upper floor.
