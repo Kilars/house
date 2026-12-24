@@ -45,20 +45,21 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
   C: lean-to garden room on the garden side (SSW), terrace moved in front of the spisestue. D: gabled wing off the bath gable
   (ESE) through a set-back glazed link, bedroom and office. E: lean-to kitchen wing off the kitchen gable (WNW, evening sun);
   the spisestue becomes an office; the big shrub goes and the pond moves. All keep the shared core and dig the basement.
+  (Dropped in the fifth round; `House.wings` stays in the model for later use.)
 - `House.extension` marks the new part (green on the plans and the 3D cladding, layer TILBYGG in the exports);
   without storey 2 the upper floor and the roof stop at the old gable. `House.basementStair` draws the new way down.
 - Rejected for the stair: in the extension (far from the front door); an L or U in the hall (blocks the doors to the stue and
   the loftstue, or arrives under the slope). The stair in today's bath was first rejected, then taken up as B on the owner's
-  idea (below): it works once the bath grows out through the gable.
+  idea (below): it works once the baths move into a two-storey extension.
 - Fourth round (2026-12-24): proposals are reviewed with the project skill `.claude/skills/plan-review` (checklist from TEK17,
   NS 3940, Alexander, Susanka, Ching; sources in its `references/principles.md`).
-  New B, the owner's idea: the stair moves into the west part of today's bath, straight towards the ridge (14 × 187, going 250,
-  90 wide) after a 1.2 m landing open to the hall; the front door, a 1.4 m opening to the stue and a 1.4 m terrace door line up.
-  The bath keeps its pipes and grows through the gable into a lean-to wing to about 15 m². Upstairs the office column holds the
-  stairwell (open over the landing, with a roof window) and a 5 m² bath over the bath; the toilet becomes a laundry. Trade-off:
-  a smaller upstairs bath. No flat roofs on one-storey additions (owner); D's link got a lean-to. D is framed as bedrooms on the
-  ground floor (morning sun where people wake, Alexander 138). E: the spisestue becomes an allrom open to the kitchen, not an
-  office (the evening-sun corner is for shared rooms). B, C, E get a gable window in the stue (light from two sides).
+  (The first round with the skill made a stair-in-bath B with a lean-to bath wing and an axis to the terrace; the owner
+  rejected the lean-to roof, the axis, D, and the kitchen wing in E.)
+- Fifth round (2026-12-24, owner): keep A; B and C put the stair in today's bath with a plain two-storey extension on the
+  bath gable (same roof and pitch), so B (L: 6 treads, 3 winders, 4 treads, 1.0 m wide) and C (U: 6 treads, landing at the
+  gable, 6 treads back) can be compared. Both: bath over bath in the extension (new stack), office upstairs in the extension,
+  the upstairs toilet becomes a laundry and store, the hall gets its floor back, basement stair under the main stair.
+  C, D and E as wings are dropped. `Stairs.cut` places the section; headroom is checked tread by tread for any stair shape.
 - Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases

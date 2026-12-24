@@ -80,8 +80,30 @@ function crossing(poly: Pt[], x: number): [number, number] | null {
   return ys.length ? [Math.min(...ys), Math.max(...ys)] : null
 }
 
-/** The middle of the first flight: where the cut goes. */
-export const sectionX = (h: House) => (h.stairs.outer[0][0] + h.stairs.inner[0][0]) / 2
+/**
+ * Lowest clear height over the stairs, tread by tread: under the upper floor where the tread is outside the
+ * opening, else under the upstairs ceiling or the roof. Any stair shape; points are taken a little inside each tread.
+ */
+export function stairHeadroom(h: House): { clear: number; at: Pt; top: number } {
+  const e = h.exterior
+  const roof = roofLines(h)
+  const slab = e.upperFloor - UPPER_FLOOR
+  const over = (p: Pt) => contains(h.stairs.hatch, p)
+    ? Math.min(e.upperFloor + h.storeyHeight['2'], roof.main(p[1]) - e.roofBuildUp)
+    : slab
+  let best = { clear: Infinity, at: [0, 0] as Pt, top: 0 }
+  for (const t of treads(h.stairs)) {
+    const c: Pt = [t.outline.reduce((a, p) => a + p[0], 0) / t.outline.length, t.outline.reduce((a, p) => a + p[1], 0) / t.outline.length]
+    for (const p of [c, ...t.outline.map((q): Pt => [c[0] + (q[0] - c[0]) * 0.8, c[1] + (q[1] - c[1]) * 0.8])]) {
+      const clear = over(p) - t.top
+      if (clear < best.clear) best = { clear, at: p, top: t.top }
+    }
+  }
+  return best
+}
+
+/** The middle of the first flight, unless the stairs say otherwise: where the cut goes. */
+export const sectionX = (h: House) => h.stairs.cut ?? (h.stairs.outer[0][0] + h.stairs.inner[0][0]) / 2
 
 export function section(h: House, x = sectionX(h)): Section {
   const { exterior: e, inner, outerWall: t } = h
@@ -137,9 +159,10 @@ export function section(h: House, x = sectionX(h)): Section {
   const under_ = steps.filter((s) => s.y0 <= edgeY).sort((a, b) => b.y0 - a.y0)[0]
   const soffit = h.stairs.soffit
   const z = under_?.z1 ?? 0
+  const free = stairHeadroom(h)
   const headroom = soffit
     ? { y: edgeY, z, clear: soffit.top, measured: true }
-    : { y: edgeY, z, clear: slab.z0 - z, measured: false }
+    : { y: free.at[1], z: free.top, clear: free.clear, measured: false }
   // The sloped ceiling runs from the slab underside, above the step that leaves the measured bottom
   // clearance, up to the measured top clearance at the edge of the opening. Its length is not measured.
   const foot = soffit && steps

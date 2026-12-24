@@ -103,7 +103,7 @@ export function BasementStairMark({ h }: { h: House }) {
   // Outside: the full flight with its treads, then a landing at the door. Inside: a short arrow at its top end.
   const run = (len - 1000) / b.steps
   const across = (p: Pt) => (dx ? `M${p[0]} ${y0}L${p[0]} ${y1}` : `M${x0} ${p[1]}L${x1} ${p[1]}`)
-  const label: Pt = b.outside ? [c[0], y1 + 330] : at(-420)
+  const label: Pt = b.labelAt ?? (b.outside ? [c[0], y1 + 330] : at(-420))
   return (
     <g className={b.outside ? 'cellar' : 'cellar under'}>
       <path d={d(b.outline)} />

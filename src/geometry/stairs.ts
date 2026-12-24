@@ -27,7 +27,10 @@ export interface Tread {
 export function treads(s: Stairs): Tread[] {
   const sum = (k: 0 | 1, n: number) => s.treads.slice(0, n).reduce((t, d) => t + d[k], 0)
   const n = s.treads.length
-  const cornerAt = dist(s.outer[0], s.outer[1]) / (dist(s.outer[0], s.outer[1]) + dist(s.outer[1], s.outer[2]))
+  // Where each bend of the outer edge falls, as a fraction of its length: a tread that spans one gets the corner.
+  const legs = s.outer.slice(1).map((p, i) => dist(s.outer[i], p))
+  const length = legs.reduce((a, b) => a + b, 0)
+  const bends = s.outer.slice(1, -1).map((p, i) => ({ p, at: legs.slice(0, i + 1).reduce((a, b) => a + b, 0) / length }))
   let top = 0
   return s.treads.map((_, i) => {
     top += s.risers[i]
@@ -35,9 +38,9 @@ export function treads(s: Stairs): Tread[] {
     const i1 = sum(0, i + 1) / sum(0, n)
     const o0 = sum(1, i) / sum(1, n)
     const o1 = sum(1, i + 1) / sum(1, n)
-    const corner = o0 < cornerAt && o1 > cornerAt ? [s.outer[1]] : []
+    const corners = bends.filter((b) => o0 < b.at && o1 > b.at).map((b) => b.p)
     return {
-      outline: [along(s.inner, i0), along(s.outer, o0), ...corner, along(s.outer, o1), along(s.inner, i1)],
+      outline: [along(s.inner, i0), along(s.outer, o0), ...corners, along(s.outer, o1), along(s.inner, i1)],
       top,
       rise: s.risers[i],
     }

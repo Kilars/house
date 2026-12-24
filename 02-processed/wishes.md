@@ -49,6 +49,9 @@ The first A and B took each wish too literally. Wanted instead: one integrated p
 - Owner's idea (2026-12-24), now B: the stair into the bath, a straight line with an opening to the veranda; the downstairs bath
   smaller in the old house but about 15 m² with an extension. Explore stair alternatives from design principles, and change the
   existing proposals more where principles call for it.
+- Owner's verdict on that round: the lean-to roof and the axis did not work, nor did D; a kitchen extension to the evening sun
+  does not give much. Liked best: the stair in the bath, with a plain two-storey extension (L or U). Keep the office; the
+  laundry and store in the old toilet are very good. Kept A, B and C (L and U); C, D, E wings dropped.
 - "Extension to the south" was read as the bath gable in A and B. C, D and E try the sunny sides instead: the garden side (C),
   the bath gable with a link (D) and the kitchen gable (E).
 

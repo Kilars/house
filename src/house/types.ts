@@ -183,6 +183,8 @@ export interface BasementStair {
   /** Outdoors, in a pit beside the house; otherwise inside, under the main stair. */
   outside: boolean
   label: string
+  /** Where the label goes, when the default (beyond the top end) would sit on something. */
+  labelAt?: Pt
 }
 
 /** The ground around the house. Heights are added to `exterior.ground`, in mm. */
@@ -227,4 +229,6 @@ export interface Stairs {
   rail?: Pt[][]
   /** Sloped ceiling under the edge of the opening: measured clearance down to the step below, at its top and bottom end. */
   soffit?: { top: number; bottom: number }
+  /** Plan x of the section through the stairs; by default the middle of the first flight. */
+  cut?: number
 }
