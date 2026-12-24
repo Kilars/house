@@ -135,7 +135,8 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .nice .glass-line { stroke: #6f9db3; stroke-width: 22; }
 .nice .mist { fill: #f4f3ee; opacity: 0.78; }
 .nice .low text { fill: #ffffff; font-weight: 600; paint-order: stroke; stroke: rgb(40 50 46 / 45%); stroke-width: 28; }
-.nice .card rect { fill: #fffefa; }
+.nice .card { pointer-events: none; }
+.nice .card rect { fill: #fffefa; fill-opacity: 0.68; stroke: #1f2a2c; stroke-opacity: 0.12; stroke-width: 12; }
 .nice .card text { fill: var(--ink); }
 .nice .card .title { font-weight: 650; }
 .nice .furniture rect, .nice .furniture ellipse { stroke: rgb(40 40 40 / 35%); stroke-width: 10; filter: url(#lift); }

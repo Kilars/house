@@ -60,7 +60,7 @@ function Card({ x, y, lines, size, strong = true }: { x: number; y: number; line
   const [w, h] = [widest + size * 1.4, lines.length * size * 1.25 + size * 0.7]
   return (
     <g className="card" transform={`translate(${x} ${y})`}>
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={size * 0.55} filter="url(#lift)" />
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={size * 0.55} />
       {lines.map((l, i) => (
         <text
           key={i} y={-h / 2 + size * 0.35 + (i + 0.82) * size * 1.25 - (i === 0 ? 0 : size * 0.12)}
@@ -263,7 +263,7 @@ export function PlanNice(props: {
           const small = s.bounds.width < 2500 || s.bounds.depth < 2000
           return (
             <Card
-              key={s.room.id} x={x} y={y} size={room ? 170 : (small ? 165 : 230) * (storey === '1' ? 1.2 : 1)}
+              key={s.room.id} x={x} y={y} size={room ? 160 : (small ? 140 : 190) * (storey === '1' ? 1.1 : 1)}
               lines={[s.room.name, m2(s.area), `${m(s.bounds.width)} × ${m(s.bounds.depth)}`]}
             />
           )

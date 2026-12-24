@@ -55,20 +55,19 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     expect(front.placeSource).toBe('measured')
   })
 
-  it('keeps the kitchen and the bathroom where their pipes are, and stacks the upstairs bath over it', () => {
-    for (const id of ['kjokken', 'bad']) {
-      const was = findRooms(asIs, '1').find((s) => s.room.id === id)!
-      const now = findRooms(h, '1').find((s) => s.room.id === id)!
-      expect(now.bounds, id).toEqual(was.bounds)
-    }
-    const bath = findRooms(h, '1').find((s) => s.room.id === 'bad')!
+  it('keeps the kitchen and the bathroom on their pipes, at least as big, and stacks the upstairs bath over it', () => {
+    const was = (id: string) => findRooms(asIs, '1').find((s) => s.room.id === id)!
+    const now = (id: string) => findRooms(h, '1').find((s) => s.room.id === id)!
+    expect(now('kjokken').bounds).toEqual(was('kjokken').bounds)
+    const bath = now('bad')
+    // The east end of today's bath, by the outer wall, is where the pipes come up.
+    expect(contains(bath.outline, [9000, 1500])).toBe(true)
+    expect(bath.area).toBeGreaterThanOrEqual(was('bad').area - 0.05)
     const upper = findRooms(h, '2').find((s) => s.room.name === 'Bad 2. etg')!
     expect(contains(bath.outline, upper.room.seed)).toBe(true)
-    // The old toilet and the office are one room: the wall between them is gone, with a beam.
+    // Today's upstairs toilet becomes part of a bigger room, and the bath upstairs is bigger than it.
     expect(h.rooms.find((r) => r.id === 'toalett')).toBeUndefined()
-    expect(contains(upper.outline, [6000, 800])).toBe(true)
-    expect(upper.area).toBeGreaterThan(11.5)
-    expect(h.beams?.some((b) => b.storey === '2')).toBe(true)
+    expect(upper.area).toBeGreaterThan(5)
   })
 
   it('has a new way into the basement and marks the extension', () => {
@@ -77,11 +76,50 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     else expect(h.wings?.length).toBeGreaterThan(0)
   })
 
-  it('puts no roof terrace where it gets only morning sun', () => {
-    if (h.extension && !h.extension.storeys.includes('2')) expect(h.extension.roof).toBe('sedum')
+  it('puts no flat roof or roof terrace on a one-storey extension (the owner does not want them)', () => {
+    if (h.extension) expect(h.extension.storeys).toContain('2')
+    for (const w of h.wings ?? []) expect(w.roof.kind, w.id).not.toBe('flat')
   })
 
   it('exports', () => {
     expect(toDxf(h, drawings(h), exportInfo(v, 'i dag'))).toContain(v.title)
+  })
+})
+
+describe('Forslag B: stair in the bath', () => {
+  const h = VARIANTS.find((v) => v.id === 'b')!.house
+  const at = (wall: string, id: string) => {
+    const w = h.walls.find((x) => x.id === wall)!
+    const o = w.openings.find((x) => x.id === id)!
+    const start = Math.min(w.a[0], w.b[0])
+    return [start + o.at, start + o.at + o.width]
+  }
+
+  it('lines up the front door, the opening to the stue and the terrace door', () => {
+    const [f0, f1] = at('w1-east', 'D3')
+    for (const [wall, id] of [['w1-hall-tv', 'A-akse'], ['w1-west', 'D-terrasse']]) {
+      const [o0, o1] = at(wall, id)
+      expect(o0, id).toBeLessThanOrEqual(f0)
+      expect(o1, id).toBeGreaterThanOrEqual(f1)
+    }
+    // Nothing stands in the hall on that line.
+    const hall = findRooms(h, '1').find((s) => s.room.id === 'gang-1')!
+    for (let y = 100; y < 3000; y += 250) expect(contains(hall.outline, [(f0 + f1) / 2, y])).toBe(true)
+  })
+
+  it('makes the downstairs bath about 15 m², through the gable into a low wing', () => {
+    const bath = findRooms(h, '1').find((s) => s.room.id === 'bad')!
+    expect(bath.area).toBeGreaterThan(14)
+    expect(bath.area).toBeLessThan(16)
+    expect(bath.bounds.max[0]).toBeGreaterThan(asIs.inner.x + 1000)
+  })
+
+  it('keeps 0.3 m between the bath door and the first step', () => {
+    const [, d1] = (() => {
+      const w = h.walls.find((x) => x.id === 'n1-stair-bath')!
+      const o = w.openings.find((x) => x.id === 'D-bad')!
+      return [o.at, o.at + o.width]
+    })()
+    expect(h.stairs.inner[0][1] - d1).toBeGreaterThanOrEqual(300)
   })
 })

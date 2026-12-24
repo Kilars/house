@@ -44,7 +44,11 @@ The first A and B took each wish too literally. Wanted instead: one integrated p
 ## Orientation and the extension (2026-12-24)
 - The front door faces NNE (owner, by compass). The garden side faces SSW and has sun most of the day; the bath gable faces ESE
   (morning sun), the kitchen gable WNW (evening sun). The model's "south" was the bath gable.
-- So a roof terrace on the bath gable makes no sense (owner): B now has a sedum roof.
+- So a roof terrace on the bath gable makes no sense (owner). The sedum-roof B that followed was dropped too: the owner does
+  not like the flat roof. "Morgensol er ikke så stas, kveldssol er nydelig."
+- Owner's idea (2026-12-24), now B: the stair into the bath, a straight line with an opening to the veranda; the downstairs bath
+  smaller in the old house but about 15 m² with an extension. Explore stair alternatives from design principles, and change the
+  existing proposals more where principles call for it.
 - "Extension to the south" was read as the bath gable in A and B. C, D and E try the sunny sides instead: the garden side (C),
   the bath gable with a link (D) and the kitchen gable (E).
 
