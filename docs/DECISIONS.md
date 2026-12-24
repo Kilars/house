@@ -60,6 +60,10 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
   gable, 6 treads back) can be compared. Both: bath over bath in the extension (new stack), office upstairs in the extension,
   the upstairs toilet becomes a laundry and store, the hall gets its floor back, basement stair under the main stair.
   C, D and E as wings are dropped. `Stairs.cut` places the section; headroom is checked tread by tread for any stair shape.
+- D (2026-12-24, owner): the first stair-in-bath B again (straight stair after a 1.2 m landing open to the hall, arriving in
+  the loftstue, void with roof window over the landing), now with the plain two-storey extension: bath about 15 m² through
+  the old gable on both storeys (bath over bath), office upstairs in the extension, laundry in the old toilet. No axis.
+  Every proposal change is reviewed with the plan-review skill (owner).
 - Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases
