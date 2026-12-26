@@ -95,6 +95,8 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
   - The owner has judged exteriors only so far. Stairs and rooms are the next round.
 - Sikringsskap and strøminntak (2026-12-26, owner) are `House.services`, on every plan, in 3D and in the exports (layer EL_ANSLATT). The walls
   come from the notebook (S page 08, HS page 04), the exact places are estimates. `mustMove` works out whether a proposal can leave them.
+- Water (2026-12-26, owner: add the obvious ones, leave the rest open): Teknisk and the exports (layer VANN_ANSLATT) mark the fixtures of today's
+  house and the pipe box in the hall. What the basement video shows without a place is text only, never a guessed symbol. See `open-questions.md`.
 - Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases

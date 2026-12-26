@@ -37,6 +37,11 @@ describe('DXF export', () => {
     expect(Math.max(...xs)).toBeCloseTo(house.inner.x + house.outerWall, 0)
   })
 
+  it('marks the water points of the house today', () => {
+    const names = dr.map((s) => s.prims.flatMap((p) => (p.kind === 'text' && p.layer === 'VANN_ANSLATT' ? [p.text] : [])).sort())
+    expect(names).toEqual([['Badekar*', 'Oppvask*', 'Rørkasse*', 'Servant*', 'Vaskemaskin*', 'WC*'], ['Dusj*', 'Servant*', 'WC*']])
+  })
+
   it('encodes æøå as single Windows-1252 bytes', () => {
     const bytes = dxfBytes('Kjøkken æå')
     expect([...bytes]).toEqual([75, 106, 248, 107, 107, 101, 110, 32, 230, 229])

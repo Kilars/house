@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { mustMove, serviceCentre } from '../geometry/services'
+import { pipeBox, waterPoints } from '../geometry/water'
 import { cm, m2 } from '../format'
 import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
@@ -113,6 +114,27 @@ export function ServiceMarks({ h, storey, room }: { h: House; storey: StoreyId; 
         )
       })}
     </>
+  )
+}
+
+/** Water points as blue dots, and the box in the hall that most likely holds the waste pipe. */
+function WaterMarks({ h, storey, room }: { h: House; storey: StoreyId; room?: RoomShape }) {
+  const box = pipeBox(h, storey)
+  return (
+    <g className="water">
+      {waterPoints(h, storey).filter((p) => !room || contains(room.outline, p.at)).map(({ id, name, at: [x, y] }) => (
+        <g key={id}>
+          <circle cx={x} cy={y} r={60} />
+          <text x={x} y={y < 300 ? y - 90 : y + 175} fontSize={115}>{name}*</text>
+        </g>
+      ))}
+      {box && (!room || room.room.id === 'gang-1') && (
+        <g>
+          <path d={d([box.min, [box.max[0], box.min[1]], box.max, [box.min[0], box.max[1]]])} />
+          <text x={(box.min[0] + box.max[0]) / 2 - 60} y={box.max[1] + 135} fontSize={115}>Rørkasse*</text>
+        </g>
+      )}
+    </g>
   )
 }
 
@@ -418,6 +440,7 @@ export function Plan(props: {
         {walls.flatMap((w) => w.openings.map((o) => <BeamMark key={`b${o.id}`} w={w} o={o} />))}
         <RemovedWallBeams h={h} storey={storey} />
         {layer(!room || !interior, (room ? [room] : shapes).map((s) => <RoomLabel key={s.room.id} s={s} big={!!room} />))}
+        <WaterMarks h={h} storey={storey} room={room} />
         <ServiceMarks h={h} storey={storey} room={room} />
         {room
           ? <RoomDimensions h={h} s={room} />

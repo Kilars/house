@@ -200,6 +200,7 @@ export function App() {
               <p className="legend">
                 {variant && <span><i className="new" />tilbygg</span>}
                 {variant && <span><b className="beam">bjelke</b> ny åpning i / uttatt bærende vegg</span>}
+                {route.technical && !variant && <span><i className="dot" />vann og avløp, fra video</span>}
                 <span><b className="star">*</b> anslått, ikke målt</span>
                 <span>Mål er innvendige · veggtykkelse antatt</span>
               </p>
@@ -237,7 +238,7 @@ export function App() {
           ))}
         </nav>
         {!variant && <p className="note">
-          Kjeller og loft er ikke oppmålt. Kjelleren er {cm(house.basement.height)} cm høy. Dører og vinduer er målt, unntatt de som er merket *. Utvendige mål, tak, terrasse og bislag er anslått fra video.
+          Kjeller og loft er ikke oppmålt. Kjelleren er {cm(house.basement.height)} cm høy. Dører og vinduer er målt, unntatt de som er merket *. Utvendige mål, tak, terrasse og bislag er anslått fra video. Rørkassen i gangen rommer trolig avløpet fra toalettet oppe. I kjelleren er det sett varmtvannsbereder, rør og et stort sort rør under taket, men ikke hvor. Vanninntak, stoppekran og hvor avløpet går ut, er ikke registrert.
         </p>}
       </aside>
     </div>

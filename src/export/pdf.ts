@@ -26,6 +26,7 @@ const STYLE: Record<Layer, { rgb: [number, number, number]; width: number }> = {
   TEKST: { rgb: INK, width: 0.2 },
   UTVENDIG_ANSLATT: { rgb: GUESS, width: 0.2 },
   BJELKE: { rgb: [124, 58, 48], width: 0.2 },
+  VANN_ANSLATT: { rgb: [34, 96, 143], width: 0.2 },
   EL_ANSLATT: { rgb: [176, 65, 46], width: 0.2 },
   TILBYGG: { rgb: [61, 138, 55], width: 0.5 },
   KJELLERTRAPP: { rgb: [76, 90, 94], width: 0.25 },
@@ -154,6 +155,7 @@ function titleBlock(doc: jsPDF, h: House, dr: StoreyDrawing, info: ExportInfo) {
     ...(dr.prims.some((p) => p.layer === 'BJELKE') ? [['BJELKE', `bjelke: ${LAYER_NAMES.BJELKE}`] as [Layer, string]] : []),
     ...(dr.prims.some((p) => p.layer === 'TILBYGG') ? [['TILBYGG', `Grønt: ${LAYER_NAMES.TILBYGG}`] as [Layer, string]] : []),
     ...(dr.prims.some((p) => p.layer === 'KJELLERTRAPP') ? [['KJELLERTRAPP', LAYER_NAMES.KJELLERTRAPP] as [Layer, string]] : []),
+    ...(['EL_ANSLATT', 'VANN_ANSLATT'] as const).filter((l) => dr.prims.some((p) => p.layer === l)).map((l): [Layer, string] => [l, LAYER_NAMES[l]]),
   ]
   for (const [layer, text] of legend) {
     doc.setTextColor(...STYLE[layer].rgb)

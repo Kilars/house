@@ -14,6 +14,15 @@ The owner has stopped measuring for now. The one planned round left is the heigh
   Both also need width, height and height above the floor. The notebook gives only the wall.
 - Which side the overhead line or cable comes from; the video shows a bracket on the bath gable.
 
+## Water and drains
+Drawn on Teknisk: the fixtures (from the interior video) and the box in the hall corner, assumed to hold the waste pipe from the upstairs toilet.
+Seen in `basement.mp4`, but in which room can't be told: a white water heater on the floor by a wall, with a copper-coloured pipe along the
+wall over it; and a large black pipe in clamps under the ceiling near the foot of the stairs, probably the main drain.
+- Vanninntak: which wall, how far from a corner, how deep. Stoppekran and any water meter: where.
+- The water heater: which corner. The black pipe: from where to where, and where the drain leaves the house.
+- What is in the box in the hall. Any floor drains.
+Why it matters: every proposal digs the basement about 45 cm down, and the bath gable extension may stand on buried pipes.
+
 ## For the kitchen-side extension
 - The barn: distance from the kitchen gable (owner's estimate 10–12 m), its position and size. Not drawn in the model.
 

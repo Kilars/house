@@ -2,6 +2,7 @@ import clip, { type Polygon } from 'polygon-clipping'
 import { m, m2 } from '../format'
 import { headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { mustMove, serviceCentre } from '../geometry/services'
+import { pipeBox, waterPoints } from '../geometry/water'
 import { treads } from '../geometry/stairs'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import { wingHas } from '../geometry/wingroof'
@@ -12,7 +13,7 @@ import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 export type Layer =
   | 'VEGG' | 'DOR' | 'DOR_ANSLATT' | 'VINDU' | 'VINDU_ANSLATT' | 'TRAPP'
-  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE' | 'TILBYGG' | 'KJELLERTRAPP' | 'EL_ANSLATT'
+  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE' | 'TILBYGG' | 'KJELLERTRAPP' | 'EL_ANSLATT' | 'VANN_ANSLATT'
 
 export type Prim =
   | { kind: 'poly'; layer: Layer; pts: Pt[]; closed: boolean; dashed?: boolean }
@@ -43,6 +44,7 @@ export const LAYER_NAMES: Record<Layer, string> = {
   TILBYGG: 'Tilbygg (forslag)',
   KJELLERTRAPP: 'Ny kjellertrapp (stiplet: under hovedtrappa)',
   EL_ANSLATT: 'Sikringsskap og strøminntak: vegg fra notatene, nøyaktig plass anslått',
+  VANN_ANSLATT: 'Vann og avløp: utstyr plassert fra video. Rørkasse målt, innhold antatt. Rørføring, vanninntak og stoppekran er ikke registrert',
 }
 
 /** Where a room's label sits when the middle of its bounds is taken by stairs, a corner or a tub. */
@@ -224,6 +226,16 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
       { kind: 'text', layer: 'EL_ANSLATT', at: side ? [s.min[0] - 60 - text.length * 32, y] : [x, s.min[1] - 90], size: 100, text },
     )
   }
+
+  for (const { name, at: [x, y] } of waterPoints(h, storey)) {
+    prims.push(
+      { kind: 'arc', layer: 'VANN_ANSLATT', c: [x, y], r: 60, from: 0, to: Math.PI },
+      { kind: 'arc', layer: 'VANN_ANSLATT', c: [x, y], r: 60, from: Math.PI, to: 2 * Math.PI },
+      { kind: 'text', layer: 'VANN_ANSLATT', at: [x, y < 300 ? y - 120 : y + 150], size: 100, text: `${name}*` },
+    )
+  }
+  const box = pipeBox(h, storey)
+  if (box) prims.push({ kind: 'text', layer: 'VANN_ANSLATT', at: [(box.min[0] + box.max[0]) / 2 - 60, box.max[1] + 100], size: 100, text: 'Rørkasse*' })
 
   const t = h.outerWall
   return {

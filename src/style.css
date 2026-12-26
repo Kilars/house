@@ -192,6 +192,12 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .plan .service.move .box { fill: #fffefa; stroke: #b0412e; stroke-dasharray: 50 30; }
 .plan .service.move .bolt, .plan .service.move text { fill: #b0412e; }
 
+/* Water points and the pipe box (Teknisk). */
+.plan .water circle { fill: #2f79b5; stroke: #fffefa; stroke-width: 14; }
+.plan .water path { fill: #2f79b5; stroke: none; }
+.plan .water text { fill: #22608f; font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 30; }
+.legend .dot { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.35em; border-radius: 50%; background: #2f79b5; }
+
 /* Section (snitt). */
 .plan.section { background: #eef0ea; }
 .plan.section { text-anchor: middle; }
