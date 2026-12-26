@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { mustMove, serviceCentre } from '../geometry/services'
 import { cm, m2 } from '../format'
 import { contains, headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
 import { treads } from '../geometry/stairs'
@@ -83,6 +84,31 @@ export function WingMarks({ h, storey }: { h: House; storey: StoreyId }) {
           <g key={w.id} className={built ? 'ext' : deck ? 'ext deck' : 'ext terrace'}>
             <path d={d([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])} />
             {!built && <text x={(x0 + x1) / 2} y={(y0 + y1) / 2} fontSize={deck ? 230 : 200} dy={70}>{deck ? 'TAKTERRASSE' : 'TAK'}</text>}
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** Fuse box and power intake, with a star because the exact place is estimated. */
+export function ServiceMarks({ h, storey, room }: { h: House; storey: StoreyId; room?: RoomShape }) {
+  return (
+    <>
+      {h.services.filter((s) => s.storey === storey && (!room || contains(room.outline, serviceCentre(s)))).map((s) => {
+        const [x, y] = serviceCentre(s)
+        const move = mustMove(h, s)
+        // The text stands clear of the wall, on the room's side.
+        const side = s.max[0] - s.min[0] < s.max[1] - s.min[1]
+        const [tx, ty] = side ? [s.min[0] - 60, y + 40] : [x, s.min[1] - 60]
+        return (
+          <g key={s.id} className={move ? 'service move' : 'service'}>
+            <path className="box" d={d([s.min, [s.max[0], s.min[1]], s.max, [s.min[0], s.max[1]]])} />
+            <path className="bolt" d={`M${x + 18} ${y - 52}L${x - 30} ${y + 8}H${x}L${x - 18} ${y + 52}L${x + 30} ${y - 8}H${x}Z`} />
+            <text x={tx} y={move && !side ? ty - 140 : ty} fontSize={135} style={{ textAnchor: side ? 'end' : 'middle' }}>
+              {s.name}*
+              {move && <tspan x={tx} dy={140}>må flyttes</tspan>}
+            </text>
           </g>
         )
       })}
@@ -392,6 +418,7 @@ export function Plan(props: {
         {walls.flatMap((w) => w.openings.map((o) => <BeamMark key={`b${o.id}`} w={w} o={o} />))}
         <RemovedWallBeams h={h} storey={storey} />
         {layer(!room || !interior, (room ? [room] : shapes).map((s) => <RoomLabel key={s.room.id} s={s} big={!!room} />))}
+        <ServiceMarks h={h} storey={storey} room={room} />
         {room
           ? <RoomDimensions h={h} s={room} />
           : (

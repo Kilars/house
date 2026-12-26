@@ -9,6 +9,14 @@ The owner has stopped measuring for now. The one planned round left is the heigh
 - Floor level in each room (corners), if a line laser is at hand.
 - Plinth, eave and ridge heights outside.
 
+## Fuse box and power intake
+- Measure along the wall: from the loftstue door (D7) to the sikringsskap, and from the corner by D11 to the intake (HS) in the office.
+  Both also need width, height and height above the floor. The notebook gives only the wall.
+- Which side the overhead line or cable comes from; the video shows a bracket on the bath gable.
+
+## For the kitchen-side extension
+- The barn: distance from the kitchen gable (owner's estimate 10–12 m), its position and size. Not drawn in the model.
+
 ## Still estimated, not planned
 These stay as estimates unless something in the renovation needs them.
 - Wall thickness (the jamb photos give the depth through each door opening, see `measurements.md`), and so the outside size of the house.

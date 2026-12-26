@@ -1,8 +1,8 @@
-import { alongX, alongY, door, window_, X } from '../asis'
+import { alongX, alongY, door, X } from '../asis'
 import type { Beam, Item, Pt, Room, Stairs, Wall } from '../types'
-import { beamed, DUG, east, fixture, GOING, keep, opening, prop, RISERS, room, type Change, type Spec } from './build'
+import { beamed, DUG, fixture, GOING, keep, prop, RISERS, type Change, type Spec } from './build'
 
-// The two stairs that need no extension of their own, each with the baths that follow from it.
+// The stair in the hall with the baths that follow from it, and what the proposals share.
 
 // ---- The stair in the hall: baths stay where they are, the upstairs bath takes the office ----
 
@@ -107,9 +107,7 @@ export const HALL_STAIR_OFFICE: Change = {
   items: [],
 }
 
-// ---- The straight stair in the bath, without an extension there: two smaller baths, one over the other ----
-// As Bad D, but the old gable stays. The stair takes the part of the bath next to the hall; the part with the pipes and
-// the window stays a bath of about 5 m², with the upstairs bath right over it. The old toilet becomes the laundry.
+// ---- The straight stair in the bath (Bad D) ----
 
 export const DS = { x0: 6880, x1: 7780, y0: 1200 } // stair, 90 wide; the 1.2 m before it is a landing
 export const DSY1 = DS.y0 + 13 * GOING // 4450
@@ -123,65 +121,11 @@ export const STAIRS_D: Stairs = {
   rail: [[[DS.x0, 3190], [DS.x0, DSY1]], [[DS.x1, 3190], [DS.x1, DSY1]]],
 }
 
-export const BATH_STAIR: Change = {
-  length: X, storeys: [],
-  removeWalls: ['w1-basement', 'w1-hall-bath', 'w1-bath-lining-west', 'w2-wc-stairs'],
-  removeOpenings: ['D-kjeller', 'D4'],
-  removeSolids: ['tub-end'],
-  editOpenings: {
-    ...CORE.editOpenings,
-    'V-bad': { from: 8200, width: 1100 },
-    D11: { from: 7950, width: 800, beam: true },
-  },
-  addOpenings: {
-    'w1-hall-tv': [beamed(door({ id: 'A-trapp', from: DS.x0, width: DS.x1 - DS.x0, leaf: false }))],
-    'w2-office-loft': [beamed(door({ id: 'A-trapp-2', from: DS.x0, width: DS.x1 - DS.x0, leaf: false }))],
-    'w1-east': [opening(window_({ id: 'V-repos', from: 7030, width: 600, sill: 900, height: 1155 }))],
-  },
-  addWalls: [
-    prop(alongY('1', 'n1-hall-stair', [6670, 6880], [DS.y0, 3060])),
-    prop(alongY('1', 'n1-stair-bath', [DS.x1, DS.x1 + 100], [0, 2940], {
-      openings: [door({ id: 'D-bad', from: 100, width: 800, hinge: 'start', swing: -1 })],
-    })),
-    prop(alongX('1', 'n1-bath-stue', [2940, 3060], [DS.x1, X])),
-    alongY('1', 'n1-stair-n', [DS.x0 - 100, DS.x0], [3210, DSY1 + 100]),
-    alongY('1', 'n1-stair-s', [DS.x1, DS.x1 + 100], [3210, DSY1 + 100]),
-    prop(alongX('1', 'n1-stair-end', [DSY1, DSY1 + 100], [DS.x0 - 100, DS.x1 + 100], {
-      openings: [door({ id: 'D-kjeller-ny', from: DS.x0 + 50, width: 800, hinge: 'start', swing: 1 })],
-    })),
-    prop(alongY('2', 'n2-stair-bath', [DS.x1, DS.x1 + 100], [0, 3080])),
-    prop(alongY('2', 'n2-hall-laundry', [5225, 5315], [1730, 3070])),
-  ],
-  beams: [
-    { storey: '1', a: [6775, 0], b: [6775, DS.y0] },
-    { storey: '2', a: [5240, 1745], b: [6665, 1745] },
-  ],
-  items: [
-    fixture('Dusj', [8570, 2080, X, 3080], 40, '#cfd8da'),
-    fixture('WC', [8700, 0, 9100, 650], 800),
-    fixture('Vaskemaskin og tørketrommel', [5320, 2300, 5970, 2950], 1700, '#e9e6df'),
-  ],
-  rooms: [
-    HALL, keep('kjokken'), keep('spisestue'), { ...keep('tv-stue', 'Stue'), label: [5400, 5900] as Pt },
-    { ...room('bad', '1', 'Bad', [8700, 1500], 'bath'), label: [8700, 1900] as Pt },
-    HALL_2, LAUNDRY, keep('gjesterom'), keep('hovedsoverom'), { ...keep('loftstue', 'Loftstue og trappegalleri'), label: [5900, 6050] as Pt },
-    room('bad-2', '2', 'Bad 2. etg', [8700, 1800], 'bath', east()),
-  ],
-  stairs: STAIRS_D,
-  basement: DUG,
-  basementStair: {
-    outline: [[DS.x0, DS.y0], [DS.x1, DS.y0], [DS.x1, DSY1], [DS.x0, DSY1]],
-    down: [0, -1], steps: 14, outside: false, label: 'Kjellertrapp under, ned fra stua',
-  },
-}
-
 // ---- Texts the proposals share ----
 
 export const T = {
   hall: 'Trapp: rett løp fra gangen, 1,6 m innenfor ytterdøra, opp gjennom veggen til stua og fram i loftstua. 14 opptrinn på ca. 18,7 cm, inntrinn 25 cm. Badene blir på rørene de har.',
-  bath: 'Trapp: rett løp i dagens bad, inntil gangen, med en 1,2 m repos ved gangen. 14 opptrinn på ca. 18,7 cm, inntrinn 25 cm. Gangen får hele gulvet tilbake.',
   bigBath: 'Bad oppe: toalettet og kontoret slås sammen til ca. 12 m², rett over badet nede.',
-  smallBaths: 'Bad: to små, ca. 5 m² hver, rett over hverandre på dagens rør (badet nede er 7,5 m² i dag). Toalettet oppe blir vaskerom og bod.',
   kitchen: 'Kjøkkenet blir på rørene sine og åpnes 2,9 m mot spisestua. Ovnen i spisestua fjernes, pipa blir.',
   cellar: 'Kjeller: graves ned ca. 45 cm til ca. 2,30 m, med drenering og membran. Kjellertrapp under hovedtrappa, dør fra stua.',
 }

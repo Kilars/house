@@ -84,6 +84,17 @@ Goal: model the house as it is today, to scale. Later: try out new designs and s
   which leaves 0.9 m.
 - Start view (2026-12-24, owner): 3D opens on the ground floor, from above the corner between the entrance side and the bath
   gable. Switching view, floor or proposal keeps the floor and the camera.
+- Seventh round (2026-12-26, owner): size rules and a cull. Every extension reaches 5 m out (at least 4), is at least 4 m wide and has
+  two storeys (tested). Kept: Bad A–D, Hage C, Vinkel A, Kjøkken A, Inngang A–B. Dropped as too small, too low or not wanted: Hage A–B,
+  Vinkel B–D, Kjøkken B–C, and with them roof terraces, low wings and the straight bath stair without an extension. Letters are not reused.
+  - The entrance bay is excepted: an idea to combine with a bigger extension, not to build alone.
+  - The wings of Hage C and Vinkel A have the house's pitch and ridge height (`levelEave`).
+  - The big tree may go; it is removed where the bath gable is extended, since the walls pass about 2 m from the trunk.
+  - The extra depth became rooms: in Bad A two bedrooms upstairs with their own doors and one below; in Bad B–D a main bedroom with a wardrobe
+    upstairs, today's main bedroom as the office, and a small room behind the ground-floor bath. Runner-up: a 19 m² office.
+  - The owner has judged exteriors only so far. Stairs and rooms are the next round.
+- Sikringsskap and strøminntak (2026-12-26, owner) are `House.services`, on every plan, in 3D and in the exports (layer EL_ANSLATT). The walls
+  come from the notebook (S page 08, HS page 04), the exact places are estimates. `mustMove` works out whether a proposal can leave them.
 - Exports: DXF and PDF 1:50 of the plans are done, also for each proposal.
 
 ## Phases

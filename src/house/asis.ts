@@ -167,6 +167,12 @@ export const asIs: House = {
     { id: 'kasse-gang', storey: '1', name: 'Kasse', min: [6370, 0], max: [6670, 160] },
     { id: 'tub-end', storey: '1', name: 'Vegg ved badekar', min: [8690, 900], max: [9510, 1140], height: 1950 },
   ],
+  // The notebook marks S in the upper hall, on the loftstue wall by the stairs, and HS (main fuse, intake) in the office on
+  // the bath gable, between the window and the corner. Places are read off the sketches; sizes and heights are guesses.
+  services: [
+    { id: 'sikringsskap', storey: '2', name: 'Sikringsskap', wall: 'w2-hall-loft', min: [5550, 2950], max: [5950, 3070], base: 1200, top: 1800 },
+    { id: 'inntak', storey: '2', name: 'Strøminntak', wall: 'w2-south', outer: true, min: [X - 120, 2730], max: [X, 3030], base: 1200, top: 1700 },
+  ],
   rooms: [
     { id: 'gang-1', storey: '1', name: 'Gang', seed: [4500, 2500], height: 2310, slopes: [], floor: 'laminate' },
     { id: 'bad', storey: '1', name: 'Bad', seed: [7500, 1800], height: 2300, slopes: [], floor: 'bath' },

@@ -14,6 +14,7 @@ import type { House, Item, Opening, Plant, Pt, StoreyId, Wall, Wing } from '../h
 import { plantShape, random } from './plants'
 import { groundAt } from '../geometry/terrain'
 import { planDir } from '../geometry/orientation'
+import { mustMove } from '../geometry/services'
 import { extent, gableRoof, tiltedBox } from '../geometry/wings'
 import { attachedTo, twoStorey, wingBends, wingCeilingAt, wingRoofAt } from '../geometry/wingroof'
 import { boards, decking, tiles } from './textures'
@@ -861,6 +862,9 @@ export default function House3D(props: {
         ))}
         {h.solids.filter((s) => visible(s.storey)).map((s) => (
           <Box key={s.id} min={[s.min[0], level(s.storey), s.min[1]]} max={[s.max[0], level(s.storey) + (s.height ?? h.storeyHeight[s.storey] - 2), s.max[1]]} color="#dedad0" />
+        ))}
+        {h.services.filter((s) => visible(s.storey) && !mustMove(h, s)).map((s) => (
+          <Box key={s.id} min={[s.min[0], level(s.storey) + s.base, s.min[1]]} max={[s.max[0], level(s.storey) + s.top, s.max[1]]} color="#e0b22e" />
         ))}
         <StairsModel h={h} />
         {visible('2') && <>{upperSlab.map((g, i) => <Solid key={i} geometry={g} color="#f1efe8" />)}<HatchRail h={h} /><RoofTerrace h={h} /></>}

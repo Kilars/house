@@ -62,3 +62,10 @@ The first A and B took each wish too literally. Wanted instead: one integrated p
 - The plan review should only see the 2D plan: given this plan, what is the best room assignment and structure?
 - Start view: 3D, ground floor, from above the corner between the entrance and the bath gable. Switching must not jump to
   another viewpoint or to the upper floor.
+
+## Size rules and what to keep (owner, 2026-12-26)
+- An extension reaches at least 4 m out, preferably 5, and has two storeys. The entrance bay is an accepted exception, as an idea to combine.
+- Bad A is good. Hage: only C, in two storeys with a gable roof as high as the house's. Vinkel: only A, wider. Kjøkken: keep one, but a barn
+  stands 10–12 m away on that side, so it is unlikely. Inngang A and B are interesting.
+- The big tree can go.
+- This was about the exterior. The stairs and the rooms come next.

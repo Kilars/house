@@ -185,6 +185,13 @@ nav button, dd, .facts li { font-variant-numeric: tabular-nums; }
 .legend .beam { color: #7c3a30; font-weight: 650; }
 .plan text.guess-mark { fill: #b0412e; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #fffefa; stroke-width: 40; }
 
+/* Fuse box and power intake. */
+.plan .service .box { fill: #f2c531; stroke: #3b3a35; stroke-width: 14; }
+.plan .service .bolt { fill: #3b3a35; stroke: none; }
+.plan .service text { fill: #3b3a35; font-weight: 650; paint-order: stroke; stroke: #fffefa; stroke-width: 34; }
+.plan .service.move .box { fill: #fffefa; stroke: #b0412e; stroke-dasharray: 50 30; }
+.plan .service.move .bolt, .plan .service.move text { fill: #b0412e; }
+
 /* Section (snitt). */
 .plan.section { background: #eef0ea; }
 .plan.section { text-anchor: middle; }

@@ -26,6 +26,7 @@ const STYLE: Record<Layer, { rgb: [number, number, number]; width: number }> = {
   TEKST: { rgb: INK, width: 0.2 },
   UTVENDIG_ANSLATT: { rgb: GUESS, width: 0.2 },
   BJELKE: { rgb: [124, 58, 48], width: 0.2 },
+  EL_ANSLATT: { rgb: [176, 65, 46], width: 0.2 },
   TILBYGG: { rgb: [61, 138, 55], width: 0.5 },
   KJELLERTRAPP: { rgb: [76, 90, 94], width: 0.25 },
 }

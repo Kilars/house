@@ -8,7 +8,7 @@ import type { ExportInfo } from './index'
 
 const COLOR: Record<Layer, number> = {
   VEGG: 7, DOR: 4, DOR_ANSLATT: 1, VINDU: 5, VINDU_ANSLATT: 1, TRAPP: 8,
-  SKRATAK: 3, MAL: 30, TEKST: 7, UTVENDIG_ANSLATT: 1, BJELKE: 30, TILBYGG: 3, KJELLERTRAPP: 8,
+  SKRATAK: 3, MAL: 30, TEKST: 7, UTVENDIG_ANSLATT: 1, BJELKE: 30, TILBYGG: 3, KJELLERTRAPP: 8, EL_ANSLATT: 1,
 }
 
 const n = (v: number) => (Math.round(v * 1000) / 1000).toString()

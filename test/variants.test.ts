@@ -4,16 +4,12 @@ import { toDxf } from '../src/export/dxf'
 import { planFacts } from '../src/geometry/planfacts'
 import { contains, findRooms, solidArea } from '../src/geometry/rooms'
 import { section } from '../src/geometry/section'
+import { mustMove } from '../src/geometry/services'
 import { treads } from '../src/geometry/stairs'
 import { wallQuad } from '../src/geometry/walls'
 import { asIs } from '../src/house/asis'
 import type { House, Pt, StoreyId } from '../src/house/types'
 import { GROUPS, groupOf, VARIANTS, variantById } from '../src/house/variants'
-
-/** Both baths at about 5 m² beside the stair in the old bath, where the bath gable is not extended. */
-const SMALL_BATHS = ['hage-b', 'vinkel-c', 'kjokken-c']
-/** Roof terraces, which the owner asked for away from the bath gable. */
-const DECKS = ['vinkel-d', 'kjokken-b', 'kjokken-c']
 
 /** Is this point in a wall (and not in a doorway)? */
 const inWall = (h: House, storey: StoreyId, p: Pt) =>
@@ -25,11 +21,12 @@ describe('the sections in the menu', () => {
     expect(GROUPS.map((g) => g.name)).toEqual(['Tilbygg bad', 'Tilbygg hage', 'Tilbygg vinkel', 'Tilbygg kjøkken', 'Tilbygg inngang'])
     expect(new Set(VARIANTS.map((v) => v.id)).size).toBe(VARIANTS.length)
     for (const g of GROUPS) {
-      expect(g.variants.length).toBeGreaterThan(1)
-      g.variants.forEach((v, i) => {
-        expect(v.name.toLowerCase()).toBe(`${g.name.replace('Tilbygg ', '')} ${'abcd'[i]}`)
+      expect(g.variants.length).toBeGreaterThan(0)
+      for (const v of g.variants) {
+        // Letters are kept when a neighbour is dropped, so they need not start at A.
+        expect(v.name.toLowerCase()).toMatch(new RegExp(`^${g.name.replace('Tilbygg ', '')} [a-d]$`))
         expect(groupOf(v)).toBe(g)
-      })
+      }
     }
   })
 
@@ -139,7 +136,7 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     const now = (id: string) => findRooms(h, '1').find((s) => s.room.id === id)!
     expect(now('kjokken').bounds).toEqual(was('kjokken').bounds)
     const bath = now('bad')
-    expect(bath.area).toBeGreaterThanOrEqual(SMALL_BATHS.includes(v.id) ? 4.7 : was('bad').area - 0.05)
+    expect(bath.area).toBeGreaterThanOrEqual(7)
     const upper = findRooms(h, '2').find((s) => s.room.name === 'Bad 2. etg')!
     // Inngang B builds the bath out from the toilet instead, on the pipes that has.
     if (v.id === 'inngang-b') expect(contains(upper.outline, findRooms(asIs, '2').find((s) => s.room.id === 'toalett')!.room.seed)).toBe(true)
@@ -155,9 +152,28 @@ describe.each(VARIANTS)('$name: $title', (v) => {
     else expect(h.wings?.length).toBeGreaterThan(0)
   })
 
-  it('keeps flat roofs and roof terraces off the bath gable (the owner does not want them there)', () => {
+  it('has gable roofs only, no flat or lean-to roofs', () => {
     if (h.extension) expect(h.extension.storeys).toContain('2')
-    for (const w of h.wings ?? []) expect(w.roof.kind === 'flat', w.id).toBe(DECKS.includes(v.id))
+    for (const w of h.wings ?? []) expect(w.roof.kind, w.id).toBe('gable')
+  })
+
+  // Owner's rules, 2026-12-26. The entrance bay is excepted: it is meant to go with a bigger extension.
+  it.skipIf(v.id.startsWith('inngang'))('reaches at least 4 m out, is at least 4 m wide, and has two storeys', () => {
+    if (h.extension) {
+      expect(h.inner.x - asIs.inner.x).toBeGreaterThanOrEqual(4000)
+      expect(h.extension.storeys).toEqual(['1', '2'])
+    }
+    for (const w of h.wings ?? []) {
+      for (const k of [0, 1]) expect(w.max[k] - w.min[k], w.id).toBeGreaterThanOrEqual(4000)
+      expect(w.storeys, w.id).toEqual(['1', '2'])
+    }
+  })
+
+  it('moves the power intake when its gable is built in or its room becomes a bath, and says so', () => {
+    const intake = h.services.find((s) => s.id === 'inntak')!
+    const office = h.rooms.some((r) => r.id === 'kontor' && r.floor !== 'bath')
+    expect(!!mustMove(h, intake)).toBe(!!h.extension || !office)
+    expect(v.changes.at(-1)).toMatch(/^Strøm: /)
   })
 
   it('exports', () => {

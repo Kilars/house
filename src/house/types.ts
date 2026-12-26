@@ -80,6 +80,22 @@ export interface Room {
   floor: 'laminate' | 'tile' | 'pine' | 'bath' | 'dark'
 }
 
+/** An electrical cabinet on a wall. The room and wall are from the notebook, the exact place and size are estimated. */
+export interface Service {
+  id: 'sikringsskap' | 'inntak'
+  storey: StoreyId
+  name: string
+  /** The wall it hangs on. */
+  wall: string
+  /** It needs an outer wall, because the supply comes in there. */
+  outer?: true
+  min: Pt
+  max: Pt
+  /** Underside and top above the floor. */
+  base: number
+  top: number
+}
+
 export interface Item {
   id: string
   storey: StoreyId
@@ -144,6 +160,8 @@ export interface House {
   ceiling: { low: number; flat: number; tan: number }
   walls: Wall[]
   solids: Solid[]
+  /** Fuse box and power intake, where they are today. In a proposal `mustMove` says if they can stay. */
+  services: Service[]
   rooms: Room[]
   items: Item[]
   exterior: Exterior

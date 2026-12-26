@@ -8,7 +8,7 @@ import type { House, Item, Pt, Room, StoreyId } from '../house/types'
 import { northRotation, planDir } from '../geometry/orientation'
 import { extent } from '../geometry/wings'
 import { wingHas } from '../geometry/wingroof'
-import { BasementStairMark, BeamMark, RemovedWallBeams, RoofWindows, WingMarks, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
+import { BasementStairMark, BeamMark, RemovedWallBeams, RoofWindows, ServiceMarks, WingMarks, CellarArrow, d, ExtensionMark, GuessMark, roomOpenings } from './Plan'
 
 /** Floor finishes, as SVG patterns in mm. */
 function Patterns() {
@@ -298,6 +298,7 @@ export function PlanNice(props: {
             />
           )
         })}
+        <ServiceMarks h={h} storey={storey} room={room} />
         {room
           ? <><RoomSize s={room} /><OpeningTags h={h} s={room} /></>
           : <Compass h={h} x={h.inner.x + 200} y={storey === '1' ? -1800 : -450} />}

@@ -1,6 +1,7 @@
 import clip, { type Polygon } from 'polygon-clipping'
 import { m, m2 } from '../format'
 import { headroomRun, solidArea, type RoomShape } from '../geometry/rooms'
+import { mustMove, serviceCentre } from '../geometry/services'
 import { treads } from '../geometry/stairs'
 import { storeyLength, wallPoint, wallQuad } from '../geometry/walls'
 import { wingHas } from '../geometry/wingroof'
@@ -11,7 +12,7 @@ import type { House, Opening, Pt, StoreyId, Wall } from '../house/types'
 
 export type Layer =
   | 'VEGG' | 'DOR' | 'DOR_ANSLATT' | 'VINDU' | 'VINDU_ANSLATT' | 'TRAPP'
-  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE' | 'TILBYGG' | 'KJELLERTRAPP'
+  | 'SKRATAK' | 'MAL' | 'TEKST' | 'UTVENDIG_ANSLATT' | 'BJELKE' | 'TILBYGG' | 'KJELLERTRAPP' | 'EL_ANSLATT'
 
 export type Prim =
   | { kind: 'poly'; layer: Layer; pts: Pt[]; closed: boolean; dashed?: boolean }
@@ -41,6 +42,7 @@ export const LAYER_NAMES: Record<Layer, string> = {
   BJELKE: 'Ny åpning i eller uttatt bærende vegg, krever bjelke',
   TILBYGG: 'Tilbygg (forslag)',
   KJELLERTRAPP: 'Ny kjellertrapp (stiplet: under hovedtrappa)',
+  EL_ANSLATT: 'Sikringsskap og strøminntak: vegg fra notatene, nøyaktig plass anslått',
 }
 
 /** Where a room's label sits when the middle of its bounds is taken by stairs, a corner or a tub. */
@@ -208,6 +210,19 @@ export function storeyDrawing(h: House, storey: StoreyId, shapes: RoomShape[]): 
         { kind: 'text', layer: 'TILBYGG', at: [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2], size: 110, text: 'Takvindu' },
       )
     }
+  }
+
+  for (const s of h.services.filter((x) => x.storey === storey)) {
+    const [x, y] = serviceCentre(s)
+    const move = mustMove(h, s)
+    const text = `${s.name}*${move ? ' (må flyttes)' : ''}`
+    // The text goes on the room's side of the cabinet, along it.
+    const side = s.max[0] - s.min[0] < s.max[1] - s.min[1]
+    prims.push(
+      { kind: 'poly', layer: 'EL_ANSLATT', pts: [s.min, [s.max[0], s.min[1]], s.max, [s.min[0], s.max[1]]], closed: true, dashed: !!move },
+      { kind: 'poly', layer: 'EL_ANSLATT', pts: [s.min, s.max], closed: false },
+      { kind: 'text', layer: 'EL_ANSLATT', at: side ? [s.min[0] - 60 - text.length * 32, y] : [x, s.min[1] - 90], size: 100, text },
+    )
   }
 
   const t = h.outerWall

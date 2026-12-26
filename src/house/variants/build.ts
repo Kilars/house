@@ -157,13 +157,10 @@ export const GOING = 250
 export const gable = (storey: StoreyId, nx: number, windows: Spec[]) =>
   alongY(storey, `n${storey}-south`, [nx, nx + OUT], [-OUT, Y + OUT], { outside: -1, openings: windows.map(proposed) })
 
-export const area = (ext: number) => Math.round((ext * (Y + 2 * OUT)) / 1e6)
-/** From the outer corner of the extension to the trunk of the tree off the south-east corner. */
-export const treeGap = (nx: number) => {
-  const t = asIs.garden.find((g) => g.kind === 'tree')!
-  if (t.kind !== 'tree') return 0
-  return Math.hypot(t.at[0] - (nx + OUT), t.at[1] + OUT) - t.trunk / 2
-}
+/** How far every extension reaches out from the house, outside measure (owner, 2026-12-26: at least 4 m, preferably 5). */
+export const REACH = 5000
+/** Outside area per storey of an extension on the bath gable, from the old outer face to the new one. */
+export const area = (reach: number) => Math.round((reach * (Y + 2 * OUT)) / 1e6)
 export const m1 = (mm: number) => (mm / 1000).toFixed(1).replace('.', ',')
 
 // Which way each side faces, from the owner's compass reading of the front door.
@@ -185,7 +182,13 @@ type Sides = Partial<Record<'g' | 'e' | 'k' | 'b', Spec[]>>
 const PITCH = asIs.exterior.pitch
 /** Eaves of a two-storey wing: high enough for a full ceiling right out to the walls. */
 const TALL = 5100
-export const LOW = 2700
+/** Eaves of a wing whose ridge meets the house ridge at the same height, with the same pitch: `width` is its outside width. */
+export const levelEave = (width: number) => {
+  const e = asIs.exterior
+  const ridge = e.upperFloor + asIs.ceiling.low + e.roofBuildUp + (Y / 2) * asIs.ceiling.tan
+  // A wing's roof is built 160 up from its roof line, the main roof down from it; a little lower still, so the ridges don't clash.
+  return Math.round(ridge - (width / 2) * asIs.ceiling.tan) - 180
+}
 
 /** A wing with its three outer walls. `min`/`max` are outer faces. */
 export function wing(id: string, side: 'garden' | 'entrance' | 'kitchen', min: Pt, max: Pt, roof: Wing['roof'], openings: { '1': Sides; '2'?: Sides }): Built {
@@ -206,7 +209,6 @@ export function wing(id: string, side: 'garden' | 'entrance' | 'kitchen', min: P
   return { wing: { id, min, max, storeys, roof }, walls }
 }
 export const gabled = (ridge: 'x' | 'y', eave = TALL): Wing['roof'] => ({ kind: 'gable', ridge, eave, pitch: PITCH })
-export const DECK: Wing['roof'] = { kind: 'flat', top: 2380, deck: true }
 
 /** Inside area of a wing or room, m², for the texts. */
 export const inside = (w: Built) => Math.round(((w.wing.max[0] - w.wing.min[0] - (w.wing.max[0] === -OUT ? OUT : 2 * OUT)) * (w.wing.max[1] - w.wing.min[1] - (w.wing.max[0] === -OUT ? 2 * OUT : OUT))) / 1e6)
